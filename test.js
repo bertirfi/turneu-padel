@@ -54,17 +54,65 @@ br = T.bracket(s);
 assert.deepStrictEqual(br.semis[0].slots, [{ group: "A", idx: 0 }, { group: "B", idx: 0 }]);
 assert.deepStrictEqual(br.semis[1].slots, [{ group: "B", idx: 1 }, { group: "A", idx: 1 }]);
 
-// Semifinale si finala
-s.semis[0] = { s1: 6, s2: 3 }; // A1
-s.semis[1] = { s1: 2, s2: 6 }; // A2
-assert.deepStrictEqual(T.bracket(s).final.slots, [{ group: "A", idx: 0 }, { group: "A", idx: 1 }]);
+// Faza eliminatorie. Ordine grupe: A = A1,A2,A3,A4; B (manual) = B2,B1,B3,B4.
+const slot = (group, idx) => ({ group, idx });
+br = T.bracket(s);
+assert.deepStrictEqual(br.semis[2].slots, [slot("A", 2), slot("B", 3)]); // 3A - 4B
+assert.deepStrictEqual(br.semis[3].slots, [slot("B", 2), slot("A", 3)]); // 3B - 4A
+s.semis[0] = { s1: 6, s2: 3 }; // A1 bate B1
+s.semis[1] = { s1: 2, s2: 6 }; // A2 bate B2
+s.semis[2] = { s1: 6, s2: 1 }; // A3 bate B4
+s.semis[3] = { s1: 4, s2: 6 }; // A4 bate B3
+br = T.bracket(s);
+assert.deepStrictEqual(br.finals.map((f) => f.slots), [
+  [slot("A", 0), slot("A", 1)], // finala
+  [slot("B", 0), slot("B", 1)], // locurile 3-4
+  [slot("A", 2), slot("A", 3)], // locurile 5-6
+  [slot("B", 3), slot("B", 2)], // locurile 7-8
+]);
+assert.strictEqual(br.finalStandings, null);
 s.final = { s1: 7, s2: 6 };
-assert.deepStrictEqual(T.bracket(s).champion, { group: "A", idx: 0 });
+assert.deepStrictEqual(T.bracket(s).champion, slot("A", 0));
+assert.strictEqual(T.bracket(s).finalStandings, null); // campioana e cunoscuta, clasamentul final inca nu
+s.third = { s1: 3, s2: 6 };
+s.fifth = { s1: 6, s2: 2 };
+s.seventh = { s1: 6, s2: 0 };
+assert.strictEqual(T.validateState(s), null);
+br = T.bracket(s);
+assert.deepStrictEqual(br.finalStandings.map((r) => r.slot), [
+  slot("A", 0), slot("A", 1), slot("B", 1), slot("B", 0), slot("A", 2), slot("A", 3), slot("B", 3), slot("B", 2),
+]);
+assert.deepStrictEqual(br.finalStandings.map((r) => r.place), [1, 2, 3, 4, 5, 6, 7, 8]);
+assert.deepStrictEqual([br.finalStandings[0].score, br.finalStandings[1].score], ["7–6", "6–7"]);
+assert.strictEqual(T.remainingMatches(s).length, 0);
+
+// Un scor eliminatoriu sters ascunde din nou clasamentul final; refacut, reapare.
+s.fifth = { s1: null, s2: null };
+assert.strictEqual(T.bracket(s).finalStandings, null);
+assert.strictEqual(T.remainingMatches(s).length, 1);
+s.fifth = { s1: 6, s2: 2 };
+
+// Un scor modificat recalculeaza clasamentul: B1 castiga SF1 -> joaca finala in locul lui A1.
+s.semis[0] = { s1: 3, s2: 6 };
+br = T.bracket(s);
+assert.deepStrictEqual(br.finalStandings.slice(0, 4).map((r) => r.slot), [slot("B", 0), slot("A", 1), slot("B", 1), slot("A", 0)]);
+
 // Ordinea manuala nu poate rasturna criteriile automate (victorii, apoi game-averaj)
 s.manualOrder.B = [3, 2, 1, 0];
 assert.deepStrictEqual(T.standings(s, "B").map((r) => r.idx), [1, 0, 2, 3]);
+// Fara ordine manuala, egalitatea din B blocheaza din nou tabloul si clasamentul final
 s.manualOrder.B = null;
-assert.strictEqual(T.remainingMatches(s).length, 0);
+assert.strictEqual(T.bracket(s).finalStandings, null);
+
+// Migrare din formatul vechi (2 semifinale + finala): scorurile se pastreaza
+const old = T.defaultState();
+old.version = 1; old.semis = [{ s1: 2, s2: 6 }, { s1: 6, s2: 4 }]; old.final = { s1: 6, s2: 4 };
+delete old.third; delete old.fifth; delete old.seventh; delete old.tvView;
+assert.ok(T.validateState(old));
+const up = T.migrate(old);
+assert.strictEqual(T.validateState(up), null);
+assert.deepStrictEqual(up.semis, [{ s1: 2, s2: 6 }, { s1: 6, s2: 4 }, { s1: null, s2: null }, { s1: null, s2: null }]);
+assert.deepStrictEqual([up.final, up.third, up.tvView], [{ s1: 6, s2: 4 }, { s1: null, s2: null }, "auto"]);
 
 // Validare: set la egalitate respins
 const bad = T.defaultState();

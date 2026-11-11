@@ -2,7 +2,7 @@
 // POST /api/state -> inlocuieste starea (validata). Folosit atat de Vercel cat si de server.js.
 const storage = require("../lib/storage");
 const { isAuthorized } = require("../lib/auth");
-const { defaultState, validateState } = require("../public/tournament");
+const { defaultState, validateState, migrate } = require("../public/tournament");
 
 function json(res, status, body) {
   res.statusCode = status;
@@ -27,13 +27,14 @@ function readBody(req) {
 module.exports = async function handler(req, res) {
   try {
     if (req.method === "GET") {
-      const state = (await storage.load()) || defaultState();
+      const state = migrate(await storage.load()) || defaultState();
       return json(res, 200, state);
     }
     if (req.method === "POST") {
       if (!isAuthorized(req)) return json(res, 401, { error: "Parolă greșită" });
       let body = await readBody(req);
       if (typeof body === "string") body = JSON.parse(body);
+      body = migrate(body);
       const error = validateState(body);
       if (error) return json(res, 400, { error });
       body.updatedAt = Date.now();

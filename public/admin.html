@@ -21,12 +21,13 @@
   h3 { margin: 0 0 10px; font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; }
   h3.ga { color: var(--a); } h3.gb { color: var(--b); }
   input[type=text], input[type=number] { width: 100%; background: #0b1020; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 15px; }
-  input:focus { outline: none; border-color: var(--a); }
+  input:focus, select:focus { outline: none; border-color: var(--a); }
+  select { background: #0b1020; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; font-size: 14px; }
   input[type=number] { width: 64px; text-align: center; font-weight: 700; font-size: 18px; -moz-appearance: textfield; }
   input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; }
   input:disabled { opacity: 0.4; }
   .team-row { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; margin-bottom: 8px; }
-  .match-row { display: grid; grid-template-columns: 24px 1fr 64px 16px 64px 1fr; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .match-row { display: grid; grid-template-columns: 30px 1fr 64px 16px 64px 1fr; gap: 8px; align-items: center; margin-bottom: 8px; }
   .match-row .n { color: var(--muted); font-size: 13px; }
   .match-row .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
   .match-row .t.r { text-align: right; }
@@ -87,6 +88,14 @@
       <input type="text" id="clubName" placeholder="Numele clubului" />
       <input type="text" id="title" placeholder="Titlul turneului" />
     </div>
+    <label class="note" style="display:flex;align-items:center;gap:10px;margin-top:10px">
+      Pagina afișată pe TV:
+      <select id="tvView">
+        <option value="auto">Automat (grupe, apoi eliminatorii)</option>
+        <option value="groups">Grupe</option>
+        <option value="knockout">Eliminatorii și clasament final</option>
+      </select>
+    </label>
   </section>
 
   <section>
@@ -108,7 +117,13 @@
 
   <section>
     <h2>Faza eliminatorie</h2>
-    <div id="knockout"></div>
+    <div class="two" id="knockout"></div>
+    <p class="note">Echipele se completează automat: semifinalele după clasamentele grupelor, meciurile de clasament după semifinale.</p>
+  </section>
+
+  <section>
+    <h2>Final Tournament Standings</h2>
+    <div id="finalStandings"></div>
   </section>
 
   <section>
@@ -235,7 +250,7 @@
       const hasTie = rows.some((r) => r.tied);
       const col = document.createElement("div");
       col.innerHTML = `<h3 class="g${g.toLowerCase()}">Grupa ${g}</h3>` +
-        (complete && hasTie ? `<div class="warn">Egalitate la victorii și la game-averaj. Stabilește manual ordinea cu săgețile; semifinalele se completează după ce locurile 1–2 sunt clare.</div>` : "") +
+        (complete && hasTie ? `<div class="warn">Egalitate la victorii și la game-averaj. Stabilește manual ordinea cu săgețile; semifinalele se completează după ce toate locurile din grupă sunt clare.</div>` : "") +
         (manual ? `<div class="note" style="margin-bottom:8px">Ordine manuală activă. <button id="clear-${g}">Revino la ordinea automată</button></div>` : "");
       const table = document.createElement("table");
       table.innerHTML = `<thead><tr><th>#</th><th>Echipă</th><th class="num">M</th><th class="num">V</th><th class="num">Î</th><th class="num">Game-uri</th><th class="num">+/−</th><th></th></tr></thead>`;
@@ -264,17 +279,32 @@
   function renderKnockout() {
     const box = $("knockout"); box.innerHTML = "";
     const br = T.bracket(state);
-    const name = (slot) => { const t = T.teamOf(state, slot); return t ? t.name : ""; };
-    br.semis.forEach((sf, i) => {
-      const ready = Boolean(sf.slots[0] && sf.slots[1]);
-      scoreRow(box, `SF${i + 1}`, name(sf.slots[0]) || (i === 0 ? "Locul 1 Grupa A" : "Locul 1 Grupa B"), name(sf.slots[1]) || (i === 0 ? "Locul 2 Grupa B" : "Locul 2 Grupa A"), state.semis[i], (a, b) => { state.semis[i].s1 = a; state.semis[i].s2 = b; }, ready);
+    const name = (m, side) => { const t = T.teamOf(state, m.slots[side]); return t ? t.name : m.placeholders[side]; };
+    const row = (col, label, m, score) => scoreRow(col, label, name(m, 0), name(m, 1), score, (a, b) => { score.s1 = a; score.s2 = b; }, m.ready);
+    // Coloana stanga: locurile 1-4; coloana dreapta: locurile 5-8.
+    [[0, 1, "final", "third", "Locurile 1–4"], [2, 3, "fifth", "seventh", "Locurile 5–8"]].forEach(([s1, s2, f1, f2, title]) => {
+      const col = document.createElement("div");
+      col.innerHTML = `<h3>${title}</h3>`;
+      for (const i of [s1, s2]) row(col, br.semis[i].short, br.semis[i], state.semis[i]);
+      for (const key of [f1, f2]) {
+        const m = br.finals.find((f) => f.key === key);
+        row(col, m.places.replace("Locurile ", ""), m, state[key]);
+      }
+      box.append(col);
     });
-    const fReady = Boolean(br.final.slots[0] && br.final.slots[1]);
-    scoreRow(box, "F", name(br.final.slots[0]) || "Câștigătoarea SF1", name(br.final.slots[1]) || "Câștigătoarea SF2", state.final, (a, b) => { state.final.s1 = a; state.final.s2 = b; }, fReady);
-    const ch = T.teamOf(state, br.champion);
-    const p = document.createElement("p"); p.className = "note";
-    p.textContent = ch ? `🏆 Campioni: ${ch.name} (${ch.p1} · ${ch.p2})` : "Semifinalele se completează automat când ambele grupe au clasament final.";
-    box.append(p);
+  }
+
+  function renderFinalStandings() {
+    const br = T.bracket(state);
+    if (!br.finalStandings) {
+      $("finalStandings").innerHTML = `<p class="note">Clasamentul final va fi disponibil după ce se încheie toate meciurile eliminatorii (${br.doneCount} / ${br.total} încheiate).</p>`;
+      return;
+    }
+    $("finalStandings").innerHTML = `<table><thead><tr><th>Loc</th><th>Echipă</th><th>Jucători</th><th class="num">Ultimul meci</th></tr></thead><tbody>${br.finalStandings.map((r) => {
+      const t = T.teamOf(state, r.slot);
+      const medal = ["🥇", "🥈", "🥉"][r.place - 1] || "";
+      return `<tr><td><strong>${r.place}</strong> ${medal}</td><td><strong>${escapeHtml(t.name)}</strong></td><td>${escapeHtml(t.p1)} · ${escapeHtml(t.p2)}</td><td class="num">${escapeHtml(r.match)}: ${r.score}</td></tr>`;
+    }).join("")}</tbody></table>`;
   }
 
   function renderRemaining() {
@@ -287,8 +317,11 @@
   function render() {
     $("clubName").value = state.clubName;
     $("title").value = state.title;
-    renderTeams(); renderGroupMatches(); renderStandings(); renderKnockout(); renderRemaining();
+    $("tvView").value = state.tvView;
+    renderTeams(); renderGroupMatches(); renderStandings(); renderKnockout(); renderFinalStandings(); renderRemaining();
   }
+
+  $("tvView").addEventListener("change", (e) => { state.tvView = e.target.value; commit(); });
 
   $("clubName").addEventListener("change", (e) => { state.clubName = e.target.value.trim() || "Club"; commit(); });
   $("title").addEventListener("change", (e) => { state.title = e.target.value.trim() || "Turneu"; commit(); });
@@ -296,7 +329,8 @@
   $("resetScores").onclick = () => {
     if (!confirm("Ștergi toate scorurile și ordinea manuală? Echipele rămân.")) return;
     const fresh = T.defaultState();
-    state.matches = fresh.matches; state.manualOrder = fresh.manualOrder; state.semis = fresh.semis; state.final = fresh.final;
+    state.matches = fresh.matches; state.manualOrder = fresh.manualOrder; state.semis = fresh.semis;
+    for (const f of T.FINALS) state[f.key] = fresh[f.key];
     commit(); render();
   };
   $("resetAll").onclick = () => {

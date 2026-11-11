@@ -47,7 +47,7 @@
     margin-right: 0.6rem; box-shadow: 0 0 0 0 rgba(52,211,153,0.6); animation: pulse 1.8s infinite; }
   @keyframes pulse { 70% { box-shadow: 0 0 0 0.6rem rgba(52,211,153,0); } 100% { box-shadow: 0 0 0 0 rgba(52,211,153,0); } }
 
-  main { display: grid; grid-template-columns: 1fr 1fr 0.78fr; gap: 1.2rem; min-height: 0; }
+  main { grid-template-columns: 1fr 1fr 0.78fr; gap: 1.2rem; min-height: 0; }
 
   .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); display: flex; flex-direction: column;
     min-height: 0; overflow: hidden; }
@@ -61,62 +61,89 @@
   .group-a .accent { color: var(--a); } .group-b .accent { color: var(--b); }
 
   table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-  col.c-pos { width: 3.6rem; } col.c-num { width: 2.9rem; } col.c-sets { width: 4.8rem; } col.c-diff { width: 3.8rem; }
+  col.c-pos { width: 3.3rem; } col.c-num { width: 2.3rem; } col.c-sets { width: 4.2rem; } col.c-diff { width: 3.5rem; }
   thead th { font-size: 0.85rem; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
-    padding: 0.7rem 0.6rem; text-align: center; border-bottom: 1px solid var(--line); }
-  thead th.team { text-align: left; padding-left: 1.3rem; }
-  tbody td { padding: 0.75rem 0.6rem; text-align: center; font-size: 1.35rem; font-weight: 700; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+    padding: 0.7rem 0.4rem; text-align: center; border-bottom: 1px solid var(--line); }
+  thead th.team { text-align: left; padding-left: 0.8rem; }
+  tbody td { padding: 0.5rem 0.4rem; text-align: center; font-size: 1.35rem; font-weight: 700; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
   tbody tr:last-child td { border-bottom: 0; }
   td.pos { width: 3.4rem; }
   td.pos span { display: inline-grid; place-items: center; width: 2.3rem; height: 2.3rem; border-radius: 0.6rem; background: var(--panel-2); font-size: 1.15rem; }
   tr.qualified td.pos span { color: #0a0f1c; }
   .group-a tr.qualified td.pos span { background: var(--a); } .group-b tr.qualified td.pos span { background: var(--b); }
-  td.team { text-align: left; padding-left: 1.3rem; }
+  td.team { text-align: left; padding-left: 0.8rem; }
   td.team { overflow: hidden; }
-  td.team .name, td.team .players { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  td.team .name { font-size: 1.35rem; font-weight: 800; line-height: 1.15; }
+  td.team .players { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* Numele lungi trec pe al doilea rand in loc sa fie taiate. */
+  td.team .name { font-size: 1.2rem; font-weight: 800; line-height: 1.15; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: break-word; }
   td.team .players { font-size: 0.95rem; color: var(--muted); font-weight: 600; margin-top: 0.2rem; }
   td.muted { color: var(--muted); }
   td.diff.pos { color: var(--win); } td.diff.neg { color: #f87171; }
   .tie { display: inline-block; margin-left: 0.6rem; font-size: 0.75rem; padding: 0.15rem 0.5rem; border-radius: 999px; background: rgba(251,191,36,0.18); color: var(--b); vertical-align: middle; letter-spacing: 0.06em; }
 
-  .matches { padding: 0.8rem 1.3rem 1rem; margin-top: auto; display: grid; grid-template-columns: 1fr; gap: 0.45rem; }
+  .matches { padding: 0.6rem 1.3rem 0.9rem; margin-top: auto; display: grid; grid-template-columns: 1fr; gap: 0.35rem; }
   .matches h3 { grid-column: 1 / -1; font-size: 0.85rem; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.2rem; }
-  .match { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 0.8rem; padding: 0.5rem 0.9rem; border-radius: 0.6rem; background: var(--panel-2); font-size: 1.1rem; font-weight: 600; }
+  .match { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 0.8rem; padding: 0.4rem 0.9rem; border-radius: 0.6rem; background: var(--panel-2); font-size: 1.05rem; font-weight: 600; }
   .match .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
   .match .t.r { text-align: right; }
   .match .t.w { color: var(--text); font-weight: 800; }
   .match .s { font-variant-numeric: tabular-nums; font-weight: 800; font-size: 1.15rem; min-width: 3.6rem; text-align: center; padding: 0.15rem 0.5rem; border-radius: 0.4rem; background: rgba(255,255,255,0.05); }
   .match .s.todo { color: var(--muted); font-size: 0.85rem; letter-spacing: 0.06em; }
 
-  .bracket { display: grid; grid-template-rows: auto 1fr; }
-  .bracket-body { display: flex; flex-direction: column; gap: 1rem; padding: 1.1rem 1.3rem; min-height: 0; }
-  .stage-label { font-size: 0.85rem; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; display: flex; justify-content: space-between; }
+  main { display: none; }
+  main.active { display: grid; }
+  #view-knockout { grid-template-columns: 1fr 1fr 1.05fr; }
+
+  /* Meciuri eliminatorii */
+  .ko-col { display: flex; flex-direction: column; justify-content: space-between; gap: 0.9rem; padding: 1.1rem 1.3rem; min-height: 0; flex: 1; }
+  .stage-label { font-size: 0.85rem; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; display: flex; justify-content: space-between; margin-bottom: 0.35rem; }
+  .stage-label .st.next { color: var(--win); }
   .tie-card { background: var(--panel-2); border: 1px solid var(--line); border-radius: 0.8rem; overflow: hidden; }
-  .tie-row { display: grid; grid-template-columns: 0.5rem 1fr auto; align-items: center; gap: 0.9rem; padding: 0.8rem 1rem 0.8rem 0; }
+  .tie-row { display: grid; grid-template-columns: 0.5rem minmax(0, 1fr) auto; align-items: center; gap: 0.9rem; padding: 0.65rem 1rem 0.65rem 0; }
   .tie-row + .tie-row { border-top: 1px solid var(--line); }
-  .tie-row .bar { height: 100%; min-height: 3rem; }
+  .tie-row .bar { height: 100%; min-height: 2.5rem; }
   .tie-row.ga .bar { background: var(--a); } .tie-row.gb .bar { background: var(--b); } .tie-row.tbd .bar { background: var(--line); }
-  .tie-row .name { font-size: 1.25rem; font-weight: 800; line-height: 1.1; }
-  .tie-row .sub { font-size: 0.85rem; color: var(--muted); font-weight: 600; margin-top: 0.15rem; }
+  .tie-row .name, .tie-row .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tie-row .name { font-size: 1.3rem; font-weight: 800; line-height: 1.1; }
+  .tie-row .sub { font-size: 0.82rem; color: var(--muted); font-weight: 600; margin-top: 0.15rem; }
   .tie-row.tbd .name { color: var(--muted); font-weight: 700; }
   .tie-row .score { font-size: 1.7rem; font-weight: 800; font-variant-numeric: tabular-nums; min-width: 2.2rem; text-align: center; color: var(--muted); }
   .tie-row.winner .score { color: var(--win); }
-  .tie-row.winner .name { color: var(--text); }
   .tie-row.loser .name, .tie-row.loser .sub { opacity: 0.55; }
-  .final .tie-row .name { font-size: 1.45rem; }
-  .final .tie-row .score { font-size: 2rem; }
+  .ko.main-final .tie-card { border-color: rgba(255, 209, 102, 0.45); box-shadow: 0 0 2.5rem rgba(255, 209, 102, 0.10) inset; }
+  .ko.main-final .stage-label { color: var(--gold); }
+  .champ-tag { color: var(--gold); font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
 
-  .champion { margin-top: auto; border-radius: 0.9rem; padding: 1.2rem 1.3rem; text-align: center;
-    background: linear-gradient(160deg, rgba(255, 209, 102, 0.22), rgba(255, 209, 102, 0.04)); border: 1px solid rgba(255, 209, 102, 0.45);
-    box-shadow: 0 0 4rem rgba(255, 209, 102, 0.15) inset; }
-  .champion .lbl { font-size: 0.9rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); font-weight: 800; }
-  .champion .trophy { font-size: 3rem; line-height: 1; margin: 0.4rem 0; }
-  .champion .name { font-size: 2rem; font-weight: 800; }
-  .champion .players { font-size: 1.1rem; color: var(--text); opacity: 0.85; margin-top: 0.3rem; font-weight: 600; }
-  .champion.pending { background: var(--panel-2); border-color: var(--line); box-shadow: none; }
-  .champion.pending .lbl, .champion.pending .name { color: var(--muted); }
-  .champion.pending .name { font-size: 1.2rem; font-weight: 700; }
+  /* Clasament final */
+  .fs-head h2 { font-size: 1.3rem; }
+  .fs-body { display: flex; flex-direction: column; justify-content: space-between; gap: 0.55rem; padding: 1.1rem 1.3rem; min-height: 0; flex: 1; }
+  .fs-row { display: grid; grid-template-columns: 3rem minmax(0, 1fr) auto; align-items: center; gap: 1rem; padding: 0.55rem 1.1rem 0.55rem 0.8rem; border-radius: 0.8rem; background: var(--panel-2); border: 1px solid var(--line); }
+  .fs-row .place { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: rgba(255,255,255,0.06); font-size: 1.2rem; font-weight: 800; justify-self: center; }
+  .fs-row .name, .fs-row .players { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fs-row .name { font-size: 1.15rem; font-weight: 800; line-height: 1.15; }
+  .fs-row .players { font-size: 0.8rem; color: var(--muted); font-weight: 600; margin-top: 0.1rem; }
+  .fs-row .last { text-align: right; }
+  .fs-row .last b { display: block; font-size: 1.2rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--muted); }
+  .fs-row .last.won b { color: var(--win); }
+  .fs-row .last small { display: block; font-size: 0.65rem; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+  .fs-row.p1, .fs-row.p2, .fs-row.p3 { padding-top: 0.85rem; padding-bottom: 0.85rem; }
+  .fs-row.p1 .place, .fs-row.p2 .place, .fs-row.p3 .place { width: 2.9rem; height: 2.9rem; font-size: 1.4rem; color: #0a0f1c; }
+  .fs-row.p1 { padding-top: 1.25rem; padding-bottom: 1.25rem; border-color: rgba(255, 209, 102, 0.55);
+    background: linear-gradient(120deg, rgba(255, 209, 102, 0.24), rgba(255, 209, 102, 0.05)); box-shadow: 0 0 3rem rgba(255, 209, 102, 0.12) inset; }
+  .fs-row.p1 .place { background: linear-gradient(135deg, #ffe08a, #f5b301); }
+  .fs-row.p1 .name { font-size: 1.7rem; } .fs-row.p1 .players { font-size: 0.95rem; color: var(--text); opacity: 0.85; }
+  .fs-row.p1 .title { font-size: 0.75rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); font-weight: 800; margin-bottom: 0.2rem; }
+  .fs-row.p2 { border-color: rgba(203, 213, 225, 0.45); background: linear-gradient(120deg, rgba(203, 213, 225, 0.16), rgba(203, 213, 225, 0.03)); }
+  .fs-row.p2 .place { background: linear-gradient(135deg, #eef2f7, #a8b3c4); }
+  .fs-row.p3 { border-color: rgba(217, 139, 82, 0.5); background: linear-gradient(120deg, rgba(217, 139, 82, 0.18), rgba(217, 139, 82, 0.03)); }
+  .fs-row.p3 .place { background: linear-gradient(135deg, #f0b98d, #c0703a); }
+  .fs-row.p2 .name, .fs-row.p3 .name { font-size: 1.35rem; }
+  .fs-pending { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 1.2rem; padding: 2rem 2.4rem; }
+  .fs-pending .icon { font-size: 4rem; line-height: 1; opacity: 0.35; filter: grayscale(1); }
+  .fs-pending p { font-size: 1.3rem; font-weight: 700; color: var(--muted); line-height: 1.45; }
+  .fs-pending .progress { width: 100%; height: 0.6rem; border-radius: 999px; background: rgba(255,255,255,0.07); overflow: hidden; }
+  .fs-pending .progress i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--a), var(--b)); }
+  .fs-pending small { font-size: 0.95rem; color: var(--muted); font-weight: 600; letter-spacing: 0.04em; }
 
   .offline { position: fixed; top: 1rem; right: 1.8rem; font-size: 0.9rem; color: #fca5a5; background: rgba(248,113,113,0.15); border: 1px solid rgba(248,113,113,0.4);
     padding: 0.4rem 0.9rem; border-radius: 999px; display: none; }
@@ -129,10 +156,15 @@
     <div class="club"><div class="mark"></div><div><h1 id="club"></h1><small id="title"></small></div></div>
     <div class="phase" id="phase"></div>
   </header>
-  <main>
+  <main id="view-groups">
     <section class="panel group-a" id="group-A"></section>
     <section class="panel group-b" id="group-B"></section>
-    <section class="panel bracket" id="bracket"></section>
+    <section class="panel" id="ko-preview"></section>
+  </main>
+  <main id="view-knockout">
+    <section class="panel" id="ko-semis"></section>
+    <section class="panel" id="ko-finals"></section>
+    <section class="panel" id="final-standings"></section>
   </main>
 </div>
 <div class="offline" id="offline">Fără conexiune la server, se reîncearcă…</div>
@@ -153,7 +185,7 @@
     const tbody = rows.map((r, i) => `
       <tr class="${final && i < 2 ? "qualified" : ""}">
         <td class="pos"><span>${i + 1}</span></td>
-        <td class="team"><div class="name">${escapeHtml(r.team.name)}${r.tied && complete ? '<span class="tie">EGAL</span>' : ""}</div><div class="players">${players(r.team)}</div></td>
+        <td class="team"><div class="name">${escapeHtml(r.team.name).split("/").join("/<wbr>")}${r.tied && complete ? '<span class="tie">EGAL</span>' : ""}</div><div class="players">${players(r.team)}</div></td>
         <td class="muted">${r.played}</td>
         <td class="accent">${r.wins}</td>
         <td class="muted">${r.losses}</td>
@@ -179,61 +211,82 @@
       <div class="matches"><h3>Meciuri</h3>${matches}</div>`;
   }
 
-  function tieRow(state, slot, placeholder, score, side, decided) {
-    const team = T.teamOf(state, slot);
-    const w = decided ? T.winnerIndex(score) : null;
-    const cls = !team ? "tbd" : slot.group === "A" ? "ga" : "gb";
-    const outcome = w === null ? "" : w === side ? "winner" : "loser";
-    const s = side === 0 ? score.s1 : score.s2;
-    return `<div class="tie-row ${cls} ${outcome}">
-      <div class="bar"></div>
-      <div><div class="name">${team ? escapeHtml(team.name) : placeholder}</div><div class="sub">${team ? players(team) : "se stabilește după grupe"}</div></div>
-      <div class="score">${s === null || s === undefined ? "–" : s}</div>
-    </div>`;
-  }
-
-  function renderBracket(state) {
-    const br = T.bracket(state);
-    const sfHtml = br.semis.map((sf, i) => {
-      const ready = sf.slots[0] && sf.slots[1];
-      const ph = i === 0 ? ["Locul 1 · Grupa A", "Locul 2 · Grupa B"] : ["Locul 1 · Grupa B", "Locul 2 · Grupa A"];
-      return `<div>
-        <div class="stage-label"><span>Semifinala ${i + 1}</span><span>${ready ? (T.played(sf.score) ? "Încheiată" : "Programată") : "În așteptare"}</span></div>
-        <div class="tie-card">${tieRow(state, sf.slots[0], ph[0], sf.score, 0, ready)}${tieRow(state, sf.slots[1], ph[1], sf.score, 1, ready)}</div>
+  function matchCard(state, m, opts = {}) {
+    const status = m.done ? "Încheiat" : m.ready ? "Urmează" : "În așteptare";
+    const rows = [0, 1].map((side) => {
+      const team = T.teamOf(state, m.slots[side]);
+      const cls = !team ? "tbd" : m.slots[side].group === "A" ? "ga" : "gb";
+      const outcome = m.winnerSide === null ? "" : m.winnerSide === side ? "winner" : "loser";
+      const s = side === 0 ? m.score.s1 : m.score.s2;
+      const sub = !team ? opts.waiting : opts.champion && outcome === "winner" ? `<span class="champ-tag">🏆 Campioni</span> · ${players(team)}` : players(team);
+      return `<div class="tie-row ${cls} ${outcome}">
+        <div class="bar"></div>
+        <div><div class="name">${team ? escapeHtml(team.name) : m.placeholders[side]}</div><div class="sub">${sub}</div></div>
+        <div class="score">${m.ready && s !== null ? s : "–"}</div>
       </div>`;
     }).join("");
-    const fReady = br.final.slots[0] && br.final.slots[1];
-    const finalHtml = `<div class="final">
-      <div class="stage-label"><span>Finala</span><span>${fReady ? (T.played(br.final.score) ? "Încheiată" : "Programată") : "În așteptare"}</span></div>
-      <div class="tie-card">${tieRow(state, br.final.slots[0], "Câștigătoarea SF1", br.final.score, 0, fReady)}${tieRow(state, br.final.slots[1], "Câștigătoarea SF2", br.final.score, 1, fReady)}</div>
+    return `<div class="ko ${opts.cls || ""}">
+      <div class="stage-label"><span>${opts.label}</span><span class="st ${m.ready && !m.done ? "next" : ""}">${status}</span></div>
+      <div class="tie-card">${rows}</div>
     </div>`;
-    const ch = T.teamOf(state, br.champion);
-    const champHtml = ch
-      ? `<div class="champion"><div class="lbl">Campioni</div><div class="trophy">🏆</div><div class="name">${escapeHtml(ch.name)}</div><div class="players">${players(ch)}</div></div>`
-      : `<div class="champion pending"><div class="lbl">Campioni</div><div class="name">Se decide în finală</div></div>`;
-    document.getElementById("bracket").innerHTML = `
-      <div class="panel-head"><h2>FAZA ELIMINATORIE</h2></div>
-      <div class="bracket-body">${sfHtml}${finalHtml}${champHtml}</div>`;
   }
 
-  function phaseOf(state) {
-    const br = T.bracket(state);
-    if (br.champion) return ["Turneu încheiat", false];
-    if (br.final.slots[0] && br.final.slots[1]) return ["Finala", true];
-    if (T.GROUPS.every((g) => T.groupFinal(state, g))) return ["Semifinale", true];
-    const any = T.GROUPS.some((g) => state.matches[g].some(T.played));
-    return [any ? "Faza grupelor" : "Program", any];
+  function semisHtml(state, br) {
+    return br.semis.map((m) => matchCard(state, m, { label: `${m.title} · ${m.tier}`, waiting: "se stabilește după grupe" })).join("");
+  }
+
+  function renderKnockout(state, br) {
+    const head = (title) => `<div class="panel-head"><h2>${title}</h2></div>`;
+    document.getElementById("ko-preview").innerHTML = head("FAZA ELIMINATORIE") + `<div class="ko-col">${semisHtml(state, br)}</div>`;
+    document.getElementById("ko-semis").innerHTML = head("SEMIFINALE") + `<div class="ko-col">${semisHtml(state, br)}</div>`;
+    const finals = br.finals.map((m) => matchCard(state, m, {
+      label: m.key === "final" ? `${m.title} · ${m.places}` : m.title,
+      waiting: "se stabilește după semifinale",
+      cls: m.key === "final" ? "main-final" : "",
+      champion: m.key === "final",
+    })).join("");
+    document.getElementById("ko-finals").innerHTML = head("FINALE") + `<div class="ko-col">${finals}</div>`;
+  }
+
+  function renderFinalStandings(state, br) {
+    let body;
+    if (!br.finalStandings) {
+      body = `<div class="fs-pending">
+        <div class="icon">🏆</div>
+        <p>Clasamentul final va fi disponibil după ce se încheie toate meciurile eliminatorii.</p>
+        <div class="progress"><i style="width:${(br.doneCount / br.total) * 100}%"></i></div>
+        <small>${br.doneCount} / ${br.total} meciuri eliminatorii încheiate</small>
+      </div>`;
+    } else {
+      body = `<div class="fs-body">` + br.finalStandings.map((r) => {
+        const t = T.teamOf(state, r.slot);
+        return `<div class="fs-row p${r.place}">
+          <div class="place">${r.place}</div>
+          <div>${r.place === 1 ? '<div class="title">🏆 Campioni</div>' : ""}<div class="name">${escapeHtml(t.name)}</div><div class="players">${players(t)}</div></div>
+          <div class="last ${r.won ? "won" : ""}"><b>${r.score}</b><small>ultimul meci</small></div>
+        </div>`;
+      }).join("") + `</div>`;
+    }
+    document.getElementById("final-standings").innerHTML = `<div class="panel-head fs-head"><h2>FINAL TOURNAMENT STANDINGS</h2></div>` + body;
   }
 
   function render(state) {
     document.getElementById("club").textContent = state.clubName;
     document.getElementById("title").textContent = state.title;
-    const [phase, live] = phaseOf(state);
+    const br = T.bracket(state);
+    const groupsDone = T.GROUPS.every((g) => T.groupFinal(state, g));
+    const anyPlayed = T.GROUPS.some((g) => state.matches[g].some(T.played));
+    const [phase, live] = br.finalStandings ? ["Turneu încheiat", false] : groupsDone ? ["Faza eliminatorie", true] : anyPlayed ? ["Faza grupelor", true] : ["Program", false];
     const el = document.getElementById("phase");
     el.textContent = phase;
     el.className = "phase" + (live ? " live" : "");
     for (const g of T.GROUPS) renderGroup(state, g);
-    renderBracket(state);
+    renderKnockout(state, br);
+    renderFinalStandings(state, br);
+    // Pagina afisata: aleasa din admin sau, automat, dupa faza turneului.
+    const view = state.tvView === "auto" ? (groupsDone ? "knockout" : "groups") : state.tvView;
+    document.getElementById("view-groups").classList.toggle("active", view === "groups");
+    document.getElementById("view-knockout").classList.toggle("active", view === "knockout");
   }
 
   connectLive(render, (online) => document.getElementById("offline").classList.toggle("show", !online));

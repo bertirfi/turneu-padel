@@ -15,6 +15,25 @@
     [1, 2],
   ];
 
+  // Faza eliminatorie. Semifinalele 1-2 decid locurile 1-4, semifinalele 3-4 decid locurile 5-8.
+  // slots: [grupa, pozitia in clasamentul grupei (0 = locul 1)].
+  const SEMIS = [
+    { title: "Semifinala 1", tier: "Locurile 1–4", slots: [["A", 0], ["B", 1]] },
+    { title: "Semifinala 2", tier: "Locurile 1–4", slots: [["B", 0], ["A", 1]] },
+    { title: "Semifinala 3", tier: "Locurile 5–8", slots: [["A", 2], ["B", 3]] },
+    { title: "Semifinala 4", tier: "Locurile 5–8", slots: [["B", 2], ["A", 3]] },
+  ];
+  // Meciurile de clasament: `from` = semifinalele din care vin echipele, `take` = castigatoarele sau invinsele.
+  const FINALS = [
+    { key: "final", title: "Finala", places: "Locurile 1–2", from: [0, 1], take: "winner" },
+    { key: "third", title: "Meciul pentru locul 3", places: "Locurile 3–4", from: [0, 1], take: "loser" },
+    { key: "fifth", title: "Finala locurilor 5–6", places: "Locurile 5–6", from: [2, 3], take: "winner" },
+    { key: "seventh", title: "Finala locurilor 7–8", places: "Locurile 7–8", from: [2, 3], take: "loser" },
+  ];
+  const TV_VIEWS = ["auto", "groups", "knockout"];
+
+  const emptyScore = () => ({ s1: null, s2: null });
+
   function defaultState() {
     const teams = {};
     const matches = {};
@@ -26,19 +45,28 @@
       }));
       matches[g] = PAIRINGS.map(([home, away]) => ({ home, away, s1: null, s2: null }));
     }
-    return {
-      version: 1,
+    const state = {
+      version: 2,
       clubName: "NORTH PADEL",
       title: "Turneu Padel",
+      tvView: "auto",
       teams,
       matches,
       manualOrder: { A: null, B: null },
-      semis: [
-        { s1: null, s2: null },
-        { s1: null, s2: null },
-      ],
-      final: { s1: null, s2: null },
+      semis: SEMIS.map(emptyScore),
     };
+    for (const f of FINALS) state[f.key] = emptyScore();
+    return state;
+  }
+
+  // Aduce o stare salvata intr-un format mai vechi (2 semifinale + finala) la formatul curent, fara a pierde scoruri.
+  function migrate(s) {
+    if (!s || typeof s !== "object") return s;
+    if (Array.isArray(s.semis)) while (s.semis.length < SEMIS.length) s.semis.push(emptyScore());
+    for (const f of FINALS) if (!s[f.key]) s[f.key] = emptyScore();
+    if (!s.tvView) s.tvView = "auto";
+    s.version = 2;
+    return s;
   }
 
   function isScore(v) {
@@ -46,7 +74,7 @@
   }
 
   function validMatchScores(m) {
-    if (!isScore(m.s1) || !isScore(m.s2)) return "Scor invalid";
+    if (!m || !isScore(m.s1) || !isScore(m.s2)) return "Scor invalid";
     if ((m.s1 === null) !== (m.s2 === null)) return "Scorul trebuie completat pentru ambele echipe";
     if (m.s1 !== null && m.s1 === m.s2) return "Un set nu se poate termina la egalitate";
     return null;
@@ -55,6 +83,7 @@
   function validateState(s) {
     if (!s || typeof s !== "object") return "Stare invalida";
     if (typeof s.clubName !== "string" || typeof s.title !== "string") return "Titlu invalid";
+    if (!TV_VIEWS.includes(s.tvView)) return "Mod de afisare invalid";
     for (const g of GROUPS) {
       const teams = s.teams && s.teams[g];
       if (!Array.isArray(teams) || teams.length !== TEAMS_PER_GROUP) return `Grupa ${g}: numar gresit de echipe`;
@@ -79,13 +108,15 @@
         if (!ok) return `Grupa ${g}: ordine manuala invalida`;
       }
     }
-    if (!Array.isArray(s.semis) || s.semis.length !== 2) return "Semifinale invalide";
-    for (let i = 0; i < 2; i++) {
-      const err = validMatchScores(s.semis[i] || {});
-      if (err) return `Semifinala ${i + 1}: ${err}`;
+    if (!Array.isArray(s.semis) || s.semis.length !== SEMIS.length) return "Semifinale invalide";
+    for (let i = 0; i < SEMIS.length; i++) {
+      const err = validMatchScores(s.semis[i]);
+      if (err) return `${SEMIS[i].title}: ${err}`;
     }
-    const err = validMatchScores(s.final || {});
-    if (err) return `Finala: ${err}`;
+    for (const f of FINALS) {
+      const err = validMatchScores(s[f.key]);
+      if (err) return `${f.title}: ${err}`;
+    }
     return null;
   }
 
@@ -148,12 +179,21 @@
     return state.matches[g].every(played);
   }
 
-  // Grupa e "finala" daca toate meciurile sunt jucate si nu exista egalitate neresolvata
-  // care sa afecteze locurile 1-2.
+  // Grupa e "finala" daca toate meciurile sunt jucate si nu a ramas nicio egalitate nerezolvata
+  // (toate cele 4 locuri conteaza: 1-2 merg in semifinalele 1-4, 3-4 in semifinalele 5-8).
   function groupFinal(state, g) {
-    if (!groupComplete(state, g)) return false;
-    const rows = standings(state, g);
-    return !(rows[0].tied || rows[1].tied);
+    return groupComplete(state, g) && standings(state, g).every((r) => !r.tied);
+  }
+
+  // Completeaza un meci eliminatoriu cu starea lui: gata de joc, incheiat, castigatoare, invinsa.
+  function resolveMatch(m) {
+    m.ready = Boolean(m.slots[0] && m.slots[1]);
+    const w = m.ready ? winnerIndex(m.score) : null;
+    m.done = w !== null;
+    m.winnerSide = w;
+    m.winner = w === null ? null : m.slots[w];
+    m.loser = w === null ? null : m.slots[1 - w];
+    return m;
   }
 
   // Tabloul eliminatoriu. Fiecare slot e {group, idx} sau null daca nu e inca stabilit.
@@ -161,24 +201,47 @@
     const qual = {};
     for (const g of GROUPS) {
       const rows = standings(state, g);
-      qual[g] = groupFinal(state, g) ? [{ group: g, idx: rows[0].idx }, { group: g, idx: rows[1].idx }] : [null, null];
+      const final = groupFinal(state, g);
+      qual[g] = rows.map((r) => (final ? { group: g, idx: r.idx } : null));
     }
-    const semis = [
-      { label: "1A vs 2B", slots: [qual.A[0], qual.B[1]], score: state.semis[0] },
-      { label: "1B vs 2A", slots: [qual.B[0], qual.A[1]], score: state.semis[1] },
-    ];
-    const finalists = semis.map((sf) => {
-      if (!sf.slots[0] || !sf.slots[1]) return null;
-      const w = winnerIndex(sf.score);
-      return w === null ? null : sf.slots[w];
-    });
-    const final = { slots: finalists, score: state.final };
-    let champion = null;
-    if (finalists[0] && finalists[1]) {
-      const w = winnerIndex(final.score);
-      if (w !== null) champion = finalists[w];
+    const semis = SEMIS.map((def, i) =>
+      resolveMatch({
+        key: `sf${i + 1}`,
+        short: `SF${i + 1}`,
+        title: def.title,
+        tier: def.tier,
+        placeholders: def.slots.map(([g, p]) => `Locul ${p + 1} · Grupa ${g}`),
+        slots: def.slots.map(([g, p]) => qual[g][p]),
+        score: state.semis[i],
+      })
+    );
+    const finals = FINALS.map((def) =>
+      resolveMatch({
+        key: def.key,
+        short: def.places,
+        title: def.title,
+        places: def.places,
+        placeholders: def.from.map((i) => `${def.take === "winner" ? "Câștigătoarea" : "Învinsa"} SF${i + 1}`),
+        slots: def.from.map((i) => semis[i][def.take]),
+        score: state[def.key],
+      })
+    );
+    const all = [...semis, ...finals];
+    const doneCount = all.filter((m) => m.done).length;
+
+    // Clasamentul final 1-8: disponibil doar cand toate cele 8 meciuri eliminatorii sunt incheiate.
+    let finalStandings = null;
+    if (doneCount === all.length) {
+      finalStandings = finals.flatMap((f, i) => {
+        const hi = Math.max(f.score.s1, f.score.s2);
+        const lo = Math.min(f.score.s1, f.score.s2);
+        return [
+          { place: i * 2 + 1, slot: f.winner, match: f.title, score: `${hi}–${lo}`, won: true },
+          { place: i * 2 + 2, slot: f.loser, match: f.title, score: `${lo}–${hi}`, won: false },
+        ];
+      });
     }
-    return { semis, final, champion };
+    return { semis, finals, final: finals[0], champion: finals[0].winner, finalStandings, doneCount, total: all.length };
   }
 
   function teamOf(state, slot) {
@@ -193,10 +256,9 @@
       });
     }
     const br = bracket(state);
-    br.semis.forEach((sf, i) => {
-      if (!played(sf.score)) out.push({ stage: `Semifinala ${i + 1}`, n: null, a: teamOf(state, sf.slots[0]), b: teamOf(state, sf.slots[1]) });
-    });
-    if (!played(br.final.score)) out.push({ stage: "Finala", n: null, a: teamOf(state, br.final.slots[0]), b: teamOf(state, br.final.slots[1]) });
+    for (const m of [...br.semis, ...br.finals]) {
+      if (!m.done) out.push({ stage: m.title, n: null, a: teamOf(state, m.slots[0]), b: teamOf(state, m.slots[1]) });
+    }
     return out;
   }
 
@@ -204,7 +266,11 @@
     GROUPS,
     TEAMS_PER_GROUP,
     PAIRINGS,
+    SEMIS,
+    FINALS,
+    TV_VIEWS,
     defaultState,
+    migrate,
     validateState,
     standings,
     sameRank,
