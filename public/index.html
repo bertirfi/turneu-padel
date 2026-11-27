@@ -145,6 +145,37 @@
   .fs-pending .progress i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--a), var(--b)); }
   .fs-pending small { font-size: 0.95rem; color: var(--muted); font-weight: 600; letter-spacing: 0.04em; }
 
+  /* ===== Formatul de 10 echipe (grupe de 5). Totul e sub .fmt10: formatul de 8 ramane neatins. ===== */
+  /* Grupe: doua coloane late; cele 10 meciuri pe doua coloane, fiecare meci cu echipele una sub alta. */
+  .fmt10 #view-groups { grid-template-columns: 1fr 1fr; }
+  .fmt10 #ko-preview { display: none; }
+  .fmt10 .matches { grid-template-columns: 1fr 1fr; gap: 0.4rem 0.8rem; }
+  .fmt10 tbody td { padding-top: 0.4rem; padding-bottom: 0.4rem; }
+  .fmt10 td.team .players { line-height: 1.2; }
+  .match2 { display: grid; grid-template-columns: 2.2rem minmax(0, 1fr) auto; align-items: center; column-gap: 0.7rem; padding: 0.3rem 1rem 0.3rem 0.8rem;
+    border-radius: 0.6rem; background: var(--panel-2); font-size: 1.05rem; font-weight: 600; line-height: 1.25; }
+  .match2 .mn { grid-row: 1 / 3; font-size: 0.8rem; color: var(--muted); font-weight: 700; letter-spacing: 0.06em; }
+  .match2 .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+  .match2 b { font-variant-numeric: tabular-nums; font-weight: 800; font-size: 1.1rem; min-width: 1.4rem; text-align: center; color: var(--muted); }
+  .match2 .w { color: var(--text); font-weight: 800; }
+  /* Eliminatorii: 5 meciuri pe coloana (4 semifinale + departajarea 9-10), deci carduri mai compacte. */
+  .fmt10 #view-knockout .ko-col { gap: 0.6rem; padding: 0.8rem 1.3rem; }
+  .fmt10 #view-knockout .stage-label { margin-bottom: 0.25rem; line-height: 1.2; }
+  .fmt10 #view-knockout .tie-row { padding: 0.4rem 1rem 0.4rem 0; }
+  .fmt10 #view-knockout .tie-row .bar { min-height: 2.2rem; }
+  .fmt10 #view-knockout .tie-row .name { font-size: 1.2rem; }
+  .fmt10 #view-knockout .tie-row .sub { font-size: 0.8rem; line-height: 1.2; margin-top: 0.1rem; }
+  .fmt10 #view-knockout .tie-row .score { font-size: 1.5rem; }
+  .ko.playoff .stage-label { color: #c4b5fd; }
+  .ko.playoff .tie-card { border-color: rgba(196, 181, 253, 0.45); }
+  /* Clasament final cu 10 randuri. */
+  .fmt10 .fs-body { gap: 0.4rem; padding: 0.8rem 1.3rem; }
+  .fmt10 .fs-row { padding-top: 0.3rem; padding-bottom: 0.3rem; }
+  .fmt10 .fs-row.p2, .fmt10 .fs-row.p3 { padding-top: 0.55rem; padding-bottom: 0.55rem; }
+  .fmt10 .fs-row.p1 { padding-top: 0.8rem; padding-bottom: 0.8rem; }
+  .fmt10 .fs-row.p1 .name { font-size: 1.55rem; }
+  .fmt10 .fs-row .players { line-height: 1.2; }
+
   .offline { position: fixed; top: 1rem; right: 1.8rem; font-size: 0.9rem; color: #fca5a5; background: rgba(248,113,113,0.15); border: 1px solid rgba(248,113,113,0.4);
     padding: 0.4rem 0.9rem; border-radius: 999px; display: none; }
   .offline.show { display: block; }
@@ -195,6 +226,12 @@
     const matches = state.matches[g].map((m, i) => {
       const a = state.teams[g][m.home], b = state.teams[g][m.away];
       const w = T.winnerIndex(m);
+      // Formatul de 10 echipe: 10 meciuri pe doua coloane, echipele una sub alta (numele raman intregi).
+      if (state.format === 10) return `<div class="match2">
+        <span class="mn">M${i + 1}</span>
+        <span class="t ${w === 0 ? "w" : ""}">${escapeHtml(a.name)}</span><b class="${w === 0 ? "w" : ""}">${w === null ? "–" : m.s1}</b>
+        <span class="t ${w === 1 ? "w" : ""}">${escapeHtml(b.name)}</span><b class="${w === 1 ? "w" : ""}">${w === null ? "–" : m.s2}</b>
+      </div>`;
       return `<div class="match">
         <span class="t r ${w === 0 ? "w" : ""}">${escapeHtml(a.name)}</span>
         <span class="s ${w === null ? "todo" : ""}">${w === null ? "M" + (i + 1) : `${m.s1} – ${m.s2}`}</span>
@@ -238,8 +275,12 @@
   function renderKnockout(state, br) {
     const head = (title) => `<div class="panel-head"><h2>${title}</h2></div>`;
     document.getElementById("ko-preview").innerHTML = head("FAZA ELIMINATORIE") + `<div class="ko-col">${semisHtml(state, br)}</div>`;
-    document.getElementById("ko-semis").innerHTML = head("SEMIFINALE") + `<div class="ko-col">${semisHtml(state, br)}</div>`;
-    const finals = br.finals.map((m) => matchCard(state, m, {
+    // Meciul de departajare 9-10 (doar la 10 echipe) vine direct din grupe, ca semifinalele: sta langa ele, evidentiat separat.
+    const playoff = br.finals.filter((m) => m.fromGroups).map((m) => matchCard(state, m, {
+      label: `Departajare · ${m.places}`, waiting: "se stabilește după grupe", cls: "playoff",
+    })).join("");
+    document.getElementById("ko-semis").innerHTML = head(playoff ? "SEMIFINALE · DEPARTAJARE" : "SEMIFINALE") + `<div class="ko-col">${semisHtml(state, br)}${playoff}</div>`;
+    const finals = br.finals.filter((m) => !m.fromGroups).map((m) => matchCard(state, m, {
       label: m.key === "final" ? `${m.title} · ${m.places}` : m.title,
       waiting: "se stabilește după semifinale",
       cls: m.key === "final" ? "main-final" : "",
@@ -273,6 +314,7 @@
   function render(state) {
     document.getElementById("club").textContent = state.clubName;
     document.getElementById("title").textContent = state.title;
+    document.querySelector(".screen").classList.toggle("fmt10", state.format === 10);
     const br = T.bracket(state);
     const groupsDone = T.GROUPS.every((g) => T.groupFinal(state, g));
     const anyPlayed = T.GROUPS.some((g) => state.matches[g].some(T.played));

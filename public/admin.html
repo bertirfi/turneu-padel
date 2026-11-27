@@ -89,6 +89,13 @@
       <input type="text" id="title" placeholder="Titlul turneului" />
     </div>
     <label class="note" style="display:flex;align-items:center;gap:10px;margin-top:10px">
+      Formatul turneului:
+      <select id="format">
+        <option value="8">8 echipe – 2 grupe de câte 4</option>
+        <option value="10">10 echipe – 2 grupe de câte 5</option>
+      </select>
+    </label>
+    <label class="note" style="display:flex;align-items:center;gap:10px;margin-top:10px">
       Pagina afișată pe TV:
       <select id="tvView">
         <option value="auto">Automat (grupe, apoi eliminatorii)</option>
@@ -292,6 +299,14 @@
       }
       box.append(col);
     });
+    // Formatul de 10 echipe: meciul de departajare dintre locurile 5 din grupe.
+    const playoff = br.finals.filter((m) => m.fromGroups);
+    if (playoff.length) {
+      const col = document.createElement("div");
+      col.innerHTML = `<h3>Departajare · Locurile 9–10</h3>`;
+      for (const m of playoff) row(col, m.places.replace("Locurile ", ""), m, state[m.key]);
+      box.append(col);
+    }
   }
 
   function renderFinalStandings() {
@@ -318,24 +333,36 @@
     $("clubName").value = state.clubName;
     $("title").value = state.title;
     $("tvView").value = state.tvView;
+    $("format").value = String(state.format);
     renderTeams(); renderGroupMatches(); renderStandings(); renderKnockout(); renderFinalStandings(); renderRemaining();
   }
 
   $("tvView").addEventListener("change", (e) => { state.tvView = e.target.value; commit(); });
+
+  $("format").addEventListener("change", (e) => {
+    const format = Number(e.target.value);
+    if (format === state.format) return;
+    const lost = format < state.format ? " Echipa a 5-a din fiecare grupă va fi eliminată." : "";
+    if (!confirm(`Treci la formatul „${T.FORMATS[format].label}”? Toate scorurile se șterg; echipele existente rămân.${lost}`)) {
+      e.target.value = String(state.format);
+      return;
+    }
+    state = T.withFormat(state, format); commit(); render();
+  });
 
   $("clubName").addEventListener("change", (e) => { state.clubName = e.target.value.trim() || "Club"; commit(); });
   $("title").addEventListener("change", (e) => { state.title = e.target.value.trim() || "Turneu"; commit(); });
 
   $("resetScores").onclick = () => {
     if (!confirm("Ștergi toate scorurile și ordinea manuală? Echipele rămân.")) return;
-    const fresh = T.defaultState();
+    const fresh = T.defaultState(state.format);
     state.matches = fresh.matches; state.manualOrder = fresh.manualOrder; state.semis = fresh.semis;
     for (const f of T.FINALS) state[f.key] = fresh[f.key];
     commit(); render();
   };
   $("resetAll").onclick = () => {
     if (!confirm("Resetezi complet turneul (echipe, jucători, scoruri)?")) return;
-    state = T.defaultState(); commit(); render();
+    state = T.defaultState(state.format); commit(); render();
   };
 
   function unlock() {

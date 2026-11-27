@@ -2,10 +2,12 @@
   "name": "turneu-padel",
   "version": "1.0.0",
   "private": true,
-  "description": "Tablou live pentru turneu de padel: 8 echipe, 2 grupe, semifinale, finala. Ecran TV + panou de administrare.",
+  "description": "Tablou live pentru turneu de padel: 8 sau 10 echipe, 2 grupe, faza eliminatorie completa, clasament final. Ecran TV + panou de administrare.",
   "scripts": {
     "start": "node server.js",
-    "test": "node test.js"
+    "test": "node test.js && node test-10.js"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  }
 }

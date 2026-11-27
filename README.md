@@ -1,6 +1,16 @@
 # Turneu Padel – tablou live
 
-Aplicatie pentru un turneu de padel cu 8 echipe (2 grupe x 4), faza eliminatorie completa (locurile 1–8) si clasament final.
+Aplicatie pentru un turneu de padel cu doua formate, alese din admin („Formatul turneului”):
+
+| Format | Grupe | Meciuri in grupe | Eliminatorii | Total | Clasament final |
+|--------|-------|------------------|--------------|-------|-----------------|
+| 8 echipe | 2 x 4 | 12 | 8 | 20 | locurile 1–8 |
+| 10 echipe | 2 x 5 | 20 | 9 (inclusiv departajarea 9–10) | 29 | locurile 1–10 |
+
+Regulile sunt aceleasi in ambele formate (clasament dupa victorii, apoi game-averaj; un singur set).
+La 10 echipe, locurile 5 din grupe joaca automat meciul de departajare pentru locurile 9–10.
+Schimbarea formatului pastreaza echipele existente si sterge scorurile.
+
 Ecranul TV se actualizeaza singur la fiecare 2 secunde; administrarea se face de pe laptop.
 
 ## Adrese
@@ -27,7 +37,9 @@ si pune pagina pe ecran complet (`F11`). Nu e nevoie de screen share.
    locurile 1–4: SF1 (1A–2B), SF2 (1B–2A); locurile 5–8: SF3 (3A–4B), SF4 (3B–4A).
 5. Dupa semifinale se completeaza automat: finala (castigatoarele SF1/SF2), meciul pentru locul 3 (invinsele SF1/SF2),
    finala locurilor 5–6 (castigatoarele SF3/SF4) si finala locurilor 7–8 (invinsele SF3/SF4).
-6. **Final Tournament Standings** (locurile 1–8, cu podium) apare doar dupa ce toate cele 8 meciuri eliminatorii au scor.
+   In formatul de 10 echipe se adauga meciul pentru locurile 9–10 (5A–5B), generat automat odata cu semifinalele.
+6. **Final Tournament Standings** (cu podium) apare doar dupa ce toate meciurile eliminatorii au scor
+   (8 la formatul de 8 echipe, 9 la formatul de 10).
    Daca un scor este sters sau modificat, clasamentul se ascunde sau se recalculeaza automat.
 7. Ecranul TV trece singur de la pagina grupelor la pagina eliminatoriilor; din admin poti forta una dintre pagini.
 8. Pentru o editie noua: „Sterge toate scorurile” (pastreaza echipele) sau „Reseteaza complet turneul”.
@@ -47,4 +59,4 @@ Afiseaza adresele din reteaua locala pentru TV si admin. Datele se salveaza in `
 - `public/tournament.js` – logica turneului (clasamente, tablou, validare), folosita si de server
 - `api/state.js` – API-ul (`GET`/`POST /api/state`), ruleaza ca functie Vercel
 - `lib/storage.js` – stocare: Upstash Redis pe Vercel, fisier JSON local
-- `test.js` – verificare rapida a logicii (`npm test`)
+- `test.js`, `test-10.js` – verificarea logicii pentru formatul de 8, respectiv de 10 echipe (`npm test`)
