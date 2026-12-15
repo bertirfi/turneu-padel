@@ -176,6 +176,51 @@
   .fmt10 .fs-row.p1 .name { font-size: 1.55rem; }
   .fmt10 .fs-row .players { line-height: 1.2; }
 
+  /* ===== Formatele de 4 si 6 echipe: cel mai bun din 3 seturi. ===== */
+  /* Scorul pe seturi: o coloana pe set; a treia (maxi tie-break) e incadrata, ca sa nu fie confundata cu un set. */
+  .sets { display: grid; grid-auto-flow: column; grid-auto-columns: 2rem; gap: 0.3rem; justify-items: center; align-items: center;
+    font-variant-numeric: tabular-nums; font-weight: 800; color: var(--muted); }
+  .sets i { font-style: normal; }
+  .sets i.won { color: var(--text); }
+  .sets i.mtb { font-size: 0.72em; border: 1px solid var(--line); border-radius: 0.35rem; min-width: 2rem; text-align: center; padding: 0.15rem 0; background: rgba(255,255,255,0.05); }
+  .winner .sets i.won { color: var(--win); }
+  .match3 { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr) auto; align-items: center; gap: 0.35rem 0.8rem; padding: 0.75rem 1.1rem;
+    border-radius: 0.7rem; background: var(--panel-2); font-size: 1.3rem; font-weight: 600; }
+  .match3 .mn { grid-row: 1 / 3; font-size: 0.9rem; color: var(--muted); font-weight: 700; letter-spacing: 0.06em; }
+  .match3 .side { display: contents; }
+  .match3 .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+  .match3 .winner .t { color: var(--text); font-weight: 800; }
+  .match3 .sets { min-height: 1.9rem; min-width: 6.6rem; justify-content: end; }
+  .tie-row .score.sets { font-size: 1.5rem; color: var(--muted); }
+  .fmt4 td.team .name, .fmt6 td.team .name { font-size: 1.4rem; }
+  .fmt4 td.team .players, .fmt6 td.team .players { font-size: 1rem; line-height: 1.2; }
+  .fmt4 tbody td, .fmt6 tbody td { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+  /* 4 echipe: o grupa lata + clasamentul final, pe o singura pagina. */
+  .fmt4 #view-groups { grid-template-columns: 1.75fr 1fr; }
+  .fmt4 #group-B { display: none; }
+  .fmt4 .matches { grid-template-columns: 1fr 1fr; gap: 0.6rem 0.9rem; }
+  .fmt4 .fs-body { justify-content: flex-start; gap: 1.1rem; }
+  .fmt4 .fs-row { padding-top: 1.2rem; padding-bottom: 1.2rem; }
+  .fmt4 .fs-row.p1 { padding-top: 2rem; padding-bottom: 2rem; }
+  .fmt4 .fs-row .name { font-size: 1.4rem; } .fmt4 .fs-row.p1 .name { font-size: 1.7rem; }
+  .fmt4 .fs-row .players { font-size: 0.95rem; }
+  /* 6 echipe. */
+  .fmt6 #view-groups { grid-template-columns: 1fr 1fr 0.85fr; }
+  .fmt6 td.team .players { white-space: normal; font-size: 0.92rem; }
+  .fmt6 tbody td { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+  .fmt6 .match3 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+  .fmt6 .matches { gap: 0.6rem; }
+  .fmt6 .ko-col { justify-content: flex-start; gap: 2rem; }
+  .fmt6 .tie-row { padding-top: 1rem; padding-bottom: 1rem; }
+  .fmt6 #view-knockout .tie-row .name { font-size: 1.4rem; }
+  .fmt6 #view-knockout .tie-row .sub { font-size: 0.95rem; }
+  .fmt6 #view-knockout .main-final .tie-row .sub { font-size: 0.8rem; }
+  .fmt6 .fs-body { justify-content: flex-start; gap: 0.9rem; }
+  .fmt6 .fs-row { padding-top: 0.95rem; padding-bottom: 0.95rem; }
+  .fmt6 .fs-row.p1 { padding-top: 1.5rem; padding-bottom: 1.5rem; }
+  .fmt6 .fs-row .name { font-size: 1.3rem; } .fmt6 .fs-row.p1 .name { font-size: 1.7rem; }
+  .fmt6 .fs-row .players { font-size: 0.9rem; }
+
   .offline { position: fixed; top: 1rem; right: 1.8rem; font-size: 0.9rem; color: #fca5a5; background: rgba(248,113,113,0.15); border: 1px solid rgba(248,113,113,0.4);
     padding: 0.4rem 0.9rem; border-radius: 999px; display: none; }
   .offline.show { display: block; }
@@ -207,6 +252,11 @@
 
   function players(t) { return `${escapeHtml(t.p1)} · ${escapeHtml(t.p2)}`; }
 
+  // Scorurile pe seturi ale unei echipe (side 0/1); gol pana la primul set introdus.
+  function setsHtml(m, side) {
+    return m.sets.map((st, i) => (st ? `<i class="${st[side] > st[1 - side] ? "won" : ""}${i === 2 ? " mtb" : ""}">${st[side]}</i>` : "")).join("") || "–";
+  }
+
   function renderGroup(state, g) {
     const rows = T.standings(state, g);
     const complete = T.groupComplete(state, g);
@@ -214,18 +264,23 @@
     const playedCount = state.matches[g].filter(T.played).length;
     const status = final ? "Clasament final" : complete ? "Egalitate – ordine de stabilit manual" : `${playedCount} / ${state.matches[g].length} meciuri`;
     const tbody = rows.map((r, i) => `
-      <tr class="${final && i < 2 ? "qualified" : ""}">
+      <tr class="${final && i < T.formatOf(state).qualify ? "qualified" : ""}">
         <td class="pos"><span>${i + 1}</span></td>
         <td class="team"><div class="name">${escapeHtml(r.team.name).split("/").join("/<wbr>")}${r.tied && complete ? '<span class="tie">EGAL</span>' : ""}</div><div class="players">${players(r.team)}</div></td>
         <td class="muted">${r.played}</td>
         <td class="accent">${r.wins}</td>
         <td class="muted">${r.losses}</td>
-        <td>${r.wins}–${r.losses}</td>
+        <td>${r.setsWon}–${r.setsLost}</td>
         <td class="diff ${r.diff > 0 ? "pos" : r.diff < 0 ? "neg" : ""}">${r.diff > 0 ? "+" : ""}${r.diff}</td>
       </tr>`).join("");
     const matches = state.matches[g].map((m, i) => {
       const a = state.teams[g][m.home], b = state.teams[g][m.away];
       const w = T.winnerIndex(m);
+      // Formatele de 4 si 6 echipe: scorul fiecarui set.
+      if (m.sets) return `<div class="match3">
+        <span class="mn">M${i + 1}</span>
+        ${[a, b].map((t, side) => `<div class="side ${w === side ? "winner" : ""}"><span class="t">${escapeHtml(t.name)}</span><span class="sets">${setsHtml(m, side)}</span></div>`).join("")}
+      </div>`;
       // Formatul de 10 echipe: 10 meciuri pe doua coloane, echipele una sub alta (numele raman intregi).
       if (state.format === 10) return `<div class="match2">
         <span class="mn">M${i + 1}</span>
@@ -239,7 +294,7 @@
       </div>`;
     }).join("");
     document.getElementById("group-" + g).innerHTML = `
-      <div class="panel-head"><h2><span class="dot"></span>GRUPA ${g}</h2><span class="status">${status}</span></div>
+      <div class="panel-head"><h2><span class="dot"></span>${T.groupTitle(state, g).toUpperCase()}</h2><span class="status">${status}</span></div>
       <table>
         <colgroup><col class="c-pos"><col><col class="c-num"><col class="c-num"><col class="c-num"><col class="c-sets"><col class="c-diff"></colgroup>
         <thead><tr><th>#</th><th class="team">Echipă</th><th>M</th><th>V</th><th>Î</th><th>Seturi</th><th>+/−</th></tr></thead>
@@ -249,7 +304,7 @@
   }
 
   function matchCard(state, m, opts = {}) {
-    const status = m.done ? "Încheiat" : m.ready ? "Urmează" : "În așteptare";
+    const status = m.done ? "Încheiat" : !m.ready ? "În așteptare" : T.started(m.score) ? "În joc" : "Urmează";
     const rows = [0, 1].map((side) => {
       const team = T.teamOf(state, m.slots[side]);
       const cls = !team ? "tbd" : m.slots[side].group === "A" ? "ga" : "gb";
@@ -259,7 +314,7 @@
       return `<div class="tie-row ${cls} ${outcome}">
         <div class="bar"></div>
         <div><div class="name">${team ? escapeHtml(team.name) : m.placeholders[side]}</div><div class="sub">${sub}</div></div>
-        <div class="score">${m.ready && s !== null ? s : "–"}</div>
+        ${m.score.sets && m.ready ? `<div class="score sets">${setsHtml(m.score, side)}</div>` : `<div class="score">${m.ready && s !== null ? s : "–"}</div>`}
       </div>`;
     }).join("");
     return `<div class="ko ${opts.cls || ""}">
@@ -273,13 +328,15 @@
   }
 
   function renderKnockout(state, br) {
+    if (br.league) return; // campionat (4 echipe): fara eliminatorii
     const head = (title) => `<div class="panel-head"><h2>${title}</h2></div>`;
-    document.getElementById("ko-preview").innerHTML = head("FAZA ELIMINATORIE") + `<div class="ko-col">${semisHtml(state, br)}</div>`;
-    // Meciul de departajare 9-10 (doar la 10 echipe) vine direct din grupe, ca semifinalele: sta langa ele, evidentiat separat.
+    // Meciul dintre ultimele clasate (9-10 la 10 echipe, 5-6 la 6 echipe) vine direct din grupe, ca semifinalele: sta langa ele, evidentiat separat.
     const playoff = br.finals.filter((m) => m.fromGroups).map((m) => matchCard(state, m, {
-      label: `Departajare · ${m.places}`, waiting: "se stabilește după grupe", cls: "playoff",
+      label: `${m.kind} · ${m.places}`, waiting: "se stabilește după grupe", cls: "playoff",
     })).join("");
-    document.getElementById("ko-semis").innerHTML = head(playoff ? "SEMIFINALE · DEPARTAJARE" : "SEMIFINALE") + `<div class="ko-col">${semisHtml(state, br)}${playoff}</div>`;
+    // La 10 echipe previzualizarea e ascunsa (grupele ocupa toata latimea).
+    document.getElementById("ko-preview").innerHTML = head("FAZA ELIMINATORIE") + `<div class="ko-col">${semisHtml(state, br)}${state.format === 6 ? playoff : ""}</div>`;
+    document.getElementById("ko-semis").innerHTML = head(state.format === 6 ? "SEMIFINALE · LOCURILE 5–6" : playoff ? "SEMIFINALE · DEPARTAJARE" : "SEMIFINALE") + `<div class="ko-col">${semisHtml(state, br)}${playoff}</div>`;
     const finals = br.finals.filter((m) => !m.fromGroups).map((m) => matchCard(state, m, {
       label: m.key === "final" ? `${m.title} · ${m.places}` : m.title,
       waiting: "se stabilește după semifinale",
@@ -294,9 +351,9 @@
     if (!br.finalStandings) {
       body = `<div class="fs-pending">
         <div class="icon">🏆</div>
-        <p>Clasamentul final va fi disponibil după ce se încheie toate meciurile eliminatorii.</p>
+        <p>${br.league && br.doneCount === br.total ? "Egalitate la toate criteriile: ordinea finală se stabilește din administrare." : `Clasamentul final va fi disponibil după ce se încheie toate meciurile${br.league ? "" : " eliminatorii"}.`}</p>
         <div class="progress"><i style="width:${(br.doneCount / br.total) * 100}%"></i></div>
-        <small>${br.doneCount} / ${br.total} meciuri eliminatorii încheiate</small>
+        <small>${br.doneCount} / ${br.total} meciuri${br.league ? "" : " eliminatorii"} încheiate</small>
       </div>`;
     } else {
       body = `<div class="fs-body">` + br.finalStandings.map((r) => {
@@ -304,29 +361,30 @@
         return `<div class="fs-row p${r.place}">
           <div class="place">${r.place}</div>
           <div>${r.place === 1 ? '<div class="title">🏆 Campioni</div>' : ""}<div class="name">${escapeHtml(t.name)}</div><div class="players">${players(t)}</div></div>
-          <div class="last ${r.won ? "won" : ""}"><b>${r.score}</b><small>ultimul meci</small></div>
+          <div class="last ${r.won ? "won" : ""}"><b>${r.score}</b><small>${r.scoreLabel}</small></div>
         </div>`;
       }).join("") + `</div>`;
     }
-    document.getElementById("final-standings").innerHTML = `<div class="panel-head fs-head"><h2>FINAL TOURNAMENT STANDINGS</h2></div>` + body;
+    // La campionat (4 echipe) clasamentul final sta langa grupa, pe aceeasi pagina.
+    document.getElementById(br.league ? "ko-preview" : "final-standings").innerHTML = `<div class="panel-head fs-head"><h2>FINAL TOURNAMENT STANDINGS</h2></div>` + body;
   }
 
   function render(state) {
     document.getElementById("club").textContent = state.clubName;
     document.getElementById("title").textContent = state.title;
-    document.querySelector(".screen").classList.toggle("fmt10", state.format === 10);
+    for (const f of [4, 6, 10]) document.querySelector(".screen").classList.toggle("fmt" + f, state.format === f);
     const br = T.bracket(state);
-    const groupsDone = T.GROUPS.every((g) => T.groupFinal(state, g));
-    const anyPlayed = T.GROUPS.some((g) => state.matches[g].some(T.played));
-    const [phase, live] = br.finalStandings ? ["Turneu încheiat", false] : groupsDone ? ["Faza eliminatorie", true] : anyPlayed ? ["Faza grupelor", true] : ["Program", false];
+    const groupsDone = T.groupsOf(state).every((g) => T.groupFinal(state, g));
+    const anyPlayed = T.groupsOf(state).some((g) => state.matches[g].some(T.started));
+    const [phase, live] = br.finalStandings ? ["Turneu încheiat", false] : groupsDone ? ["Faza eliminatorie", true] : anyPlayed ? [br.league ? "Campionat" : "Faza grupelor", true] : ["Program", false];
     const el = document.getElementById("phase");
     el.textContent = phase;
     el.className = "phase" + (live ? " live" : "");
-    for (const g of T.GROUPS) renderGroup(state, g);
+    for (const g of T.groupsOf(state)) renderGroup(state, g);
     renderKnockout(state, br);
     renderFinalStandings(state, br);
     // Pagina afisata: aleasa din admin sau, automat, dupa faza turneului.
-    const view = state.tvView === "auto" ? (groupsDone ? "knockout" : "groups") : state.tvView;
+    const view = br.league ? "groups" : state.tvView === "auto" ? (groupsDone ? "knockout" : "groups") : state.tvView;
     document.getElementById("view-groups").classList.toggle("active", view === "groups");
     document.getElementById("view-knockout").classList.toggle("active", view === "knockout");
   }

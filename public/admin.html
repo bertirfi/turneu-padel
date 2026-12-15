@@ -34,6 +34,14 @@
   .match-row .t.tbd { color: var(--muted); font-weight: 500; }
   .match-row .sep { text-align: center; color: var(--muted); }
   .match-row.bad input { border-color: var(--err); }
+  /* Meci la cel mai bun din 3 seturi: echipele una sub alta, cate o coloana pentru fiecare set. */
+  .sets-row { display: grid; grid-template-columns: 30px minmax(0, 1fr) repeat(3, 64px); gap: 6px 8px; align-items: center; padding-top: 4px; }
+  .sets-row .n { grid-row: 1 / 4; color: var(--muted); font-size: 13px; }
+  .sets-row .h { font-size: 11px; color: var(--muted); text-align: center; }
+  .sets-row .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+  .sets-row .t.tbd { color: var(--muted); font-weight: 500; }
+  .sets-row .t.w { color: var(--ok); }
+  .sets-row input.bad { border-color: var(--err); }
   .msg { font-size: 13px; color: var(--err); min-height: 16px; margin-top: 4px; }
   table { width: 100%; border-collapse: collapse; }
   th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); }
@@ -90,12 +98,9 @@
     </div>
     <label class="note" style="display:flex;align-items:center;gap:10px;margin-top:10px">
       Formatul turneului:
-      <select id="format">
-        <option value="8">8 echipe – 2 grupe de câte 4</option>
-        <option value="10">10 echipe – 2 grupe de câte 5</option>
-      </select>
+      <select id="format"></select>
     </label>
-    <label class="note" style="display:flex;align-items:center;gap:10px;margin-top:10px">
+    <label class="note" id="tvViewRow" style="display:flex;align-items:center;gap:10px;margin-top:10px">
       Pagina afișată pe TV:
       <select id="tvView">
         <option value="auto">Automat (grupe, apoi eliminatorii)</option>
@@ -114,7 +119,7 @@
   <section>
     <h2>Meciuri în grupe</h2>
     <div class="two" id="groupMatches"></div>
-    <p class="note">Scor într-un singur set (ex. 6 – 4). Pentru a șterge un rezultat, golește ambele câmpuri.</p>
+    <p class="note" id="scoreNote"></p>
   </section>
 
   <section>
@@ -122,7 +127,7 @@
     <div class="two" id="standings"></div>
   </section>
 
-  <section>
+  <section id="knockoutSection">
     <h2>Faza eliminatorie</h2>
     <div class="two" id="knockout"></div>
     <p class="note">Echipele se completează automat: semifinalele după clasamentele grupelor, meciurile de clasament după semifinale.</p>
@@ -157,7 +162,8 @@
   let live;
 
   const $ = (id) => document.getElementById(id);
-  const editing = () => document.activeElement && document.activeElement.tagName === "INPUT";
+  // Un set respins ramane pe ecran, cu mesajul lui, pana e corectat: si el conteaza ca editare in curs.
+  const editing = () => (document.activeElement && document.activeElement.tagName === "INPUT") || Boolean(document.querySelector(".sets-row input.bad"));
 
   function toast(text, isErr) {
     const el = $("toast");
@@ -167,17 +173,28 @@
     toast.t = setTimeout(() => (el.className = "toast"), isErr ? 5000 : 1800);
   }
 
-  async function commit() {
-    try {
-      await saveState(state);
-      toast("Salvat");
+  // Salvarile ruleaza pe rand, iar starile primite de la server in acest timp sunt mai vechi decat ce s-a introdus.
+  let saving = 0;
+  let saveQueue = Promise.resolve();
+  function commit() {
+    saving++;
+    pending = null;
+    saveQueue = saveQueue.then(async () => {
+      try {
+        if (state) await saveState(state);
+        toast("Salvat");
+      } catch (e) {
+        toast("Eroare la salvare: " + e.message, true);
+      }
+      saving--;
+      if (!live) return; // panoul a fost blocat intre timp
+      if (!saving) onServerState(state); // actualizeaza clasamentele cu ce tocmai s-a salvat
       live.refresh();
-    } catch (e) {
-      toast("Eroare la salvare: " + e.message, true);
-    }
+    });
   }
 
   function onServerState(s) {
+    if (saving) return;
     if (editing()) { pending = s; return; }
     state = s;
     render();
@@ -218,15 +235,77 @@
     container.append(row, msg);
   }
 
+  // Meci la cel mai bun din 3: un set se salveaza cand are ambele scoruri; maxi tie-break-ul se deschide doar la 1–1.
+  function setsRow(container, n, nameA, nameB, m, enabled = true) {
+    const row = document.createElement("div"); row.className = "sets-row";
+    const msg = document.createElement("div"); msg.className = "msg";
+    const span = (cls, text) => { const s = document.createElement("span"); s.className = cls; s.textContent = text; return s; };
+    const inputs = [0, 1].map((side) => [0, 1, 2].map((i) => {
+      const el = document.createElement("input"); el.type = "number"; el.min = 0; el.max = 99;
+      el.value = m.sets[i] ? m.sets[i][side] : "";
+      el.setAttribute("aria-label", `${n}, ${[nameA, nameB][side]}, ${i < 2 ? "set " + (i + 1) : "maxi tie-break"}`);
+      return el;
+    }));
+    const labels = [nameA, nameB].map((name) => span("t", name));
+    const sync = () => {
+      const maxi = T.needsMaxiTieBreak(m.sets);
+      inputs.forEach((line) => line.forEach((el, i) => { el.disabled = !enabled || (i === 2 && !maxi); if (i === 2 && !maxi) el.value = ""; }));
+      const w = T.winnerIndex(m);
+      labels.forEach((el, side) => { el.className = "t" + (enabled ? "" : " tbd") + (enabled && w === side ? " w" : ""); });
+    };
+    function apply() {
+      inputs.flat().forEach((el) => el.classList.remove("bad")); msg.textContent = "";
+      const raw = [0, 1, 2].map((i) => inputs.map((line) => (line[i].value === "" ? null : Number(line[i].value))));
+      const sets = raw.map((p) => (p[0] === null || p[1] === null ? null : p)); // un set pe jumatate completat asteapta
+      if (!T.needsMaxiTieBreak(sets)) sets[2] = null; // dupa o corectura la 2–0, maxi tie-break-ul dispare
+      const err = T.setsError(sets);
+      if (err) {
+        const i = [0, 1, 2].find((k) => sets[k] && T.setsError(sets.map((st, j) => (j <= k ? st : null))));
+        inputs.forEach((line) => line[i].classList.add("bad")); msg.textContent = err;
+        return;
+      }
+      if (JSON.stringify(sets) === JSON.stringify(m.sets)) return;
+      T.applySets(m, sets); sync(); commit();
+    }
+    // Ordinea de completare: set cu set, de sus in jos.
+    const order = [0, 1, 2].flatMap((i) => [inputs[0][i], inputs[1][i]]);
+    order.forEach((el, k) => {
+      el.addEventListener("change", apply);
+      el.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter" && (e.key !== "Tab" || e.shiftKey)) return;
+        if (e.key === "Enter") apply();
+        const next = order[k + 1];
+        // La Tab, campul urmator se poate deschide abia dupa salvarea setului curent.
+        if (e.key === "Tab") apply();
+        if (next && !next.disabled) { e.preventDefault(); next.focus(); }
+        else if (e.key === "Enter") el.blur();
+      });
+    });
+    row.append(span("n", n), span("h", ""), span("h", "Set 1"), span("h", "Set 2"), span("h", "Maxi TB"),
+      labels[0], ...inputs[0], labels[1], ...inputs[1]);
+    sync();
+    container.append(row, msg);
+  }
+
+  // Randul de scor potrivit formatului: un singur set (8 si 10 echipe) sau cel mai bun din 3 (4 si 6 echipe).
+  function matchRow(container, n, nameA, nameB, m, enabled = true) {
+    if (T.formatOf(state).bestOf3) return setsRow(container, n, nameA, nameB, m, enabled);
+    scoreRow(container, n, nameA, nameB, m, (a, b) => { m.s1 = a; m.s2 = b; }, enabled);
+  }
+
+  function groupHead(g) {
+    return `<h3 class="g${g.toLowerCase()}">${T.groupTitle(state, g)}</h3>`;
+  }
+
   function renderTeams() {
     const box = $("teams"); box.innerHTML = "";
-    for (const g of T.GROUPS) {
+    for (const g of T.groupsOf(state)) {
       const col = document.createElement("div");
-      col.innerHTML = `<h3 class="g${g.toLowerCase()}">Grupa ${g}</h3>`;
+      col.innerHTML = groupHead(g);
       state.teams[g].forEach((t, i) => {
         const row = document.createElement("div"); row.className = "team-row";
         row.append(
-          textInput(t.name, (v) => (t.name = v), `Echipa ${g}${i + 1}`),
+          textInput(t.name, (v) => (t.name = v), T.defaultTeamName(state.format, g, i)),
           textInput(t.p1, (v) => (t.p1 = v), "Jucător 1"),
           textInput(t.p2, (v) => (t.p2 = v), "Jucător 2")
         );
@@ -238,11 +317,11 @@
 
   function renderGroupMatches() {
     const box = $("groupMatches"); box.innerHTML = "";
-    for (const g of T.GROUPS) {
+    for (const g of T.groupsOf(state)) {
       const col = document.createElement("div");
-      col.innerHTML = `<h3 class="g${g.toLowerCase()}">Grupa ${g}</h3>`;
+      col.innerHTML = groupHead(g);
       state.matches[g].forEach((m, i) => {
-        scoreRow(col, `M${i + 1}`, state.teams[g][m.home].name, state.teams[g][m.away].name, m, (a, b) => { m.s1 = a; m.s2 = b; });
+        matchRow(col, `M${i + 1}`, state.teams[g][m.home].name, state.teams[g][m.away].name, m);
       });
       box.append(col);
     }
@@ -250,26 +329,30 @@
 
   function renderStandings() {
     const box = $("standings"); box.innerHTML = "";
-    for (const g of T.GROUPS) {
+    const { bestOf3, headToHead, semis } = T.formatOf(state);
+    const tieText = (headToHead ? "Egalitate la victorii, la game-averaj și la meciul direct." : "Egalitate la victorii și la game-averaj.") +
+      " Stabilește manual ordinea cu săgețile; " +
+      (semis ? "semifinalele se completează după ce toate locurile din grupă sunt clare." : "clasamentul final apare după ce toate locurile sunt clare.");
+    for (const g of T.groupsOf(state)) {
       const rows = T.standings(state, g);
       const complete = T.groupComplete(state, g);
       const manual = Boolean(state.manualOrder[g]);
       const hasTie = rows.some((r) => r.tied);
       const col = document.createElement("div");
-      col.innerHTML = `<h3 class="g${g.toLowerCase()}">Grupa ${g}</h3>` +
-        (complete && hasTie ? `<div class="warn">Egalitate la victorii și la game-averaj. Stabilește manual ordinea cu săgețile; semifinalele se completează după ce toate locurile din grupă sunt clare.</div>` : "") +
+      col.innerHTML = groupHead(g) +
+        (complete && hasTie ? `<div class="warn">${tieText}</div>` : "") +
         (manual ? `<div class="note" style="margin-bottom:8px">Ordine manuală activă. <button id="clear-${g}">Revino la ordinea automată</button></div>` : "");
       const table = document.createElement("table");
-      table.innerHTML = `<thead><tr><th>#</th><th>Echipă</th><th class="num">M</th><th class="num">V</th><th class="num">Î</th><th class="num">Game-uri</th><th class="num">+/−</th><th></th></tr></thead>`;
+      table.innerHTML = `<thead><tr><th>#</th><th>Echipă</th><th class="num">M</th><th class="num">V</th><th class="num">Î</th>${bestOf3 ? '<th class="num">Seturi</th>' : ""}<th class="num">Game-uri</th><th class="num">+/−</th><th></th></tr></thead>`;
       const tbody = document.createElement("tbody");
       rows.forEach((r, i) => {
         const tr = document.createElement("tr");
         tr.innerHTML = `<td>${i + 1}</td><td>${escapeHtml(r.team.name)}${r.tied && complete ? '<span class="tie">EGAL</span>' : ""}</td>
-          <td class="num">${r.played}</td><td class="num">${r.wins}</td><td class="num">${r.losses}</td><td class="num">${r.gamesWon}–${r.gamesLost}</td><td class="num"><strong>${r.diff > 0 ? "+" : ""}${r.diff}</strong></td><td></td>`;
+          <td class="num">${r.played}</td><td class="num">${r.wins}</td><td class="num">${r.losses}</td>${bestOf3 ? `<td class="num">${r.setsWon}–${r.setsLost}</td>` : ""}<td class="num">${r.gamesWon}–${r.gamesLost}</td><td class="num"><strong>${r.diff > 0 ? "+" : ""}${r.diff}</strong></td><td></td>`;
         const cell = tr.lastElementChild;
         const up = document.createElement("button"); up.textContent = "▲"; up.title = "Mută mai sus";
         const down = document.createElement("button"); down.textContent = "▼"; down.title = "Mută mai jos";
-        // Se pot muta doar echipe egale la victorii si la game-averaj (nu inventam alte criterii).
+        // Se pot muta doar echipe egale la toate criteriile formatului (nu inventam alte criterii).
         up.disabled = !(i > 0 && T.sameRank(rows[i - 1], r));
         down.disabled = !(i < rows.length - 1 && T.sameRank(rows[i + 1], r));
         const swap = (j) => { const order = rows.map((x) => x.idx); [order[i], order[j]] = [order[j], order[i]]; state.manualOrder[g] = order; commit(); render(); };
@@ -287,9 +370,9 @@
     const box = $("knockout"); box.innerHTML = "";
     const br = T.bracket(state);
     const name = (m, side) => { const t = T.teamOf(state, m.slots[side]); return t ? t.name : m.placeholders[side]; };
-    const row = (col, label, m, score) => scoreRow(col, label, name(m, 0), name(m, 1), score, (a, b) => { score.s1 = a; score.s2 = b; }, m.ready);
+    const row = (col, label, m, score) => matchRow(col, label, name(m, 0), name(m, 1), score, m.ready);
     // Coloana stanga: locurile 1-4; coloana dreapta: locurile 5-8.
-    [[0, 1, "final", "third", "Locurile 1–4"], [2, 3, "fifth", "seventh", "Locurile 5–8"]].forEach(([s1, s2, f1, f2, title]) => {
+    [[0, 1, "final", "third", "Locurile 1–4"], [2, 3, "fifth", "seventh", "Locurile 5–8"]].filter(([, s2]) => br.semis[s2]).forEach(([s1, s2, f1, f2, title]) => {
       const col = document.createElement("div");
       col.innerHTML = `<h3>${title}</h3>`;
       for (const i of [s1, s2]) row(col, br.semis[i].short, br.semis[i], state.semis[i]);
@@ -299,11 +382,11 @@
       }
       box.append(col);
     });
-    // Formatul de 10 echipe: meciul de departajare dintre locurile 5 din grupe.
+    // Meciul dintre ultimele clasate din grupe: locurile 9-10 (10 echipe) sau 5-6 (6 echipe).
     const playoff = br.finals.filter((m) => m.fromGroups);
     if (playoff.length) {
       const col = document.createElement("div");
-      col.innerHTML = `<h3>Departajare · Locurile 9–10</h3>`;
+      col.innerHTML = `<h3>${playoff[0].kind} · ${playoff[0].places}</h3>`;
       for (const m of playoff) row(col, m.places.replace("Locurile ", ""), m, state[m.key]);
       box.append(col);
     }
@@ -312,13 +395,13 @@
   function renderFinalStandings() {
     const br = T.bracket(state);
     if (!br.finalStandings) {
-      $("finalStandings").innerHTML = `<p class="note">Clasamentul final va fi disponibil după ce se încheie toate meciurile eliminatorii (${br.doneCount} / ${br.total} încheiate).</p>`;
+      $("finalStandings").innerHTML = `<p class="note">${br.league && br.doneCount === br.total ? "Toate meciurile sunt încheiate, dar există o egalitate: stabilește ordinea la „Clasamente și ordine manuală”." : `Clasamentul final va fi disponibil după ce se încheie toate meciurile${br.league ? "" : " eliminatorii"} (${br.doneCount} / ${br.total} încheiate).`}</p>`;
       return;
     }
-    $("finalStandings").innerHTML = `<table><thead><tr><th>Loc</th><th>Echipă</th><th>Jucători</th><th class="num">Ultimul meci</th></tr></thead><tbody>${br.finalStandings.map((r) => {
+    $("finalStandings").innerHTML = `<table><thead><tr><th>Loc</th><th>Echipă</th><th>Jucători</th><th class="num">${br.league ? "Victorii–înfrângeri" : "Ultimul meci"}</th></tr></thead><tbody>${br.finalStandings.map((r) => {
       const t = T.teamOf(state, r.slot);
       const medal = ["🥇", "🥈", "🥉"][r.place - 1] || "";
-      return `<tr><td><strong>${r.place}</strong> ${medal}</td><td><strong>${escapeHtml(t.name)}</strong></td><td>${escapeHtml(t.p1)} · ${escapeHtml(t.p2)}</td><td class="num">${escapeHtml(r.match)}: ${r.score}</td></tr>`;
+      return `<tr><td><strong>${r.place}</strong> ${medal}</td><td><strong>${escapeHtml(t.name)}</strong></td><td>${escapeHtml(t.p1)} · ${escapeHtml(t.p2)}</td><td class="num">${br.league ? r.score : `${escapeHtml(r.match)}: ${r.score}${r.detail ? ` (${r.detail})` : ""}`}</td></tr>`;
     }).join("")}</tbody></table>`;
   }
 
@@ -334,16 +417,24 @@
     $("title").value = state.title;
     $("tvView").value = state.tvView;
     $("format").value = String(state.format);
+    const { bestOf3, semis } = T.formatOf(state);
+    $("tvViewRow").style.display = semis ? "flex" : "none"; // campionatul are o singura pagina TV
+    $("knockoutSection").style.display = semis ? "" : "none";
+    $("scoreNote").textContent = bestOf3
+      ? "Cel mai bun din 3 seturi. Seturile 1 și 2: 6–0 … 6–4, 7–5 sau 7–6. La 1–1 la seturi se deschide maxi tie-break-ul, până la 10 puncte cu diferență de minimum 2; punctele lui nu intră în game-averaj. Fiecare set se salvează separat. Pentru a șterge un set, golește ambele câmpuri."
+      : "Scor într-un singur set (ex. 6 – 4). Pentru a șterge un rezultat, golește ambele câmpuri.";
     renderTeams(); renderGroupMatches(); renderStandings(); renderKnockout(); renderFinalStandings(); renderRemaining();
   }
 
   $("tvView").addEventListener("change", (e) => { state.tvView = e.target.value; commit(); });
 
+  $("format").innerHTML = Object.entries(T.FORMATS).map(([k, f]) => `<option value="${k}">${f.label}</option>`).join("");
   $("format").addEventListener("change", (e) => {
     const format = Number(e.target.value);
     if (format === state.format) return;
-    const lost = format < state.format ? " Echipa a 5-a din fiecare grupă va fi eliminată." : "";
-    if (!confirm(`Treci la formatul „${T.FORMATS[format].label}”? Toate scorurile se șterg; echipele existente rămân.${lost}`)) {
+    const out = T.teamsLostBy(state, format).map((t) => t.name);
+    const lost = out.length ? ` Nu mai au loc și vor fi eliminate: ${out.join(", ")}.` : "";
+    if (!confirm(`Treci la formatul „${T.FORMATS[format].label}”? Toate scorurile se șterg; ${out.length ? "celelalte echipe" : "echipele existente"} rămân.${lost}`)) {
       e.target.value = String(state.format);
       return;
     }

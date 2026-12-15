@@ -1,13 +1,22 @@
 # Turneu Padel – tablou live
 
-Aplicatie pentru un turneu de padel cu doua formate, alese din admin („Formatul turneului”):
+Aplicatie pentru un turneu de padel cu patru formate, alese din admin („Formatul turneului”):
 
 | Format | Grupe | Meciuri in grupe | Eliminatorii | Total | Clasament final |
 |--------|-------|------------------|--------------|-------|-----------------|
+| 4 echipe | 1 x 4 (campionat) | 6 | – | 6 | locurile 1–4 (clasamentul grupei) |
+| 6 echipe | 2 x 3 | 6 | 5 (inclusiv meciul 5–6) | 11 | locurile 1–6 |
 | 8 echipe | 2 x 4 | 12 | 8 | 20 | locurile 1–8 |
 | 10 echipe | 2 x 5 | 20 | 9 (inclusiv departajarea 9–10) | 29 | locurile 1–10 |
 
-Regulile sunt aceleasi in ambele formate (clasament dupa victorii, apoi game-averaj; un singur set).
+**8 si 10 echipe:** un singur set; clasament dupa victorii, apoi game-averaj.
+
+**4 si 6 echipe:** cel mai bun din 3 seturi. Seturile 1–2 se termina 6–0 … 6–4, 7–5 sau 7–6; la 1–1 se joaca maxi tie-break
+la 10 puncte, cu diferenta de minimum 2. Scorul se introduce pe seturi, iar fiecare set apare imediat pe TV.
+Clasament dupa victorii, apoi game-averaj (fara punctele din maxi tie-break), apoi meciul direct.
+La 6 echipe, locurile 3 din grupe joaca automat meciul pentru locurile 5–6.
+
+In orice format, egalitatea ramasa dupa toate criteriile se marcheaza **EGAL** si se rezolva manual.
 La 10 echipe, locurile 5 din grupe joaca automat meciul de departajare pentru locurile 9–10.
 Schimbarea formatului pastreaza echipele existente si sterge scorurile.
 
@@ -59,4 +68,4 @@ Afiseaza adresele din reteaua locala pentru TV si admin. Datele se salveaza in `
 - `public/tournament.js` – logica turneului (clasamente, tablou, validare), folosita si de server
 - `api/state.js` – API-ul (`GET`/`POST /api/state`), ruleaza ca functie Vercel
 - `lib/storage.js` – stocare: Upstash Redis pe Vercel, fisier JSON local
-- `test.js`, `test-10.js` – verificarea logicii pentru formatul de 8, respectiv de 10 echipe (`npm test`)
+- `test.js`, `test-10.js`, `test-sets.js` – verificarea logicii pentru formatele de 8, de 10, respectiv de 4 si 6 echipe (`npm test`)
