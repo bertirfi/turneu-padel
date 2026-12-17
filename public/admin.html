@@ -29,6 +29,9 @@
   .team-row { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; margin-bottom: 8px; }
   .match-row { display: grid; grid-template-columns: 30px 1fr 64px 16px 64px 1fr; gap: 8px; align-items: center; margin-bottom: 8px; }
   .match-row .n { color: var(--muted); font-size: 13px; }
+  .match-row.has-court { grid-template-columns: 58px 1fr 64px 16px 64px 1fr; }
+  .court { display: inline-block; white-space: nowrap; font-size: 10px; font-weight: 800; letter-spacing: 0.04em; line-height: 1; color: #0b1020; background: var(--text); padding: 4px 6px; border-radius: 5px; }
+  .match-row .n .court { margin-top: 3px; }
   .match-row .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
   .match-row .t.r { text-align: right; }
   .match-row .t.tbd { color: var(--muted); font-weight: 500; }
@@ -209,9 +212,9 @@
     return i;
   }
 
-  function scoreRow(container, n, nameA, nameB, score, onSave, enabled = true) {
+  function scoreRow(container, n, nameA, nameB, score, onSave, enabled = true, court = null) {
     const row = document.createElement("div");
-    row.className = "match-row";
+    row.className = "match-row" + (court ? " has-court" : "");
     const { maxScore } = T.formatOf(state); // doar la formatele cu scor limitat
     if (maxScore) row.dataset.max = maxScore;
     const inA = document.createElement("input"); inA.type = "number"; inA.min = 0; inA.max = maxScore || 99;
@@ -236,6 +239,7 @@
     const t = (name, cls) => { const s = document.createElement("span"); s.className = "t " + cls + (name ? "" : " tbd"); s.textContent = name || "— de stabilit —"; return s; };
     const sep = document.createElement("span"); sep.className = "sep"; sep.textContent = "–";
     const nEl = document.createElement("span"); nEl.className = "n"; nEl.textContent = n;
+    if (court) nEl.innerHTML += "<br>" + courtTag(court);
     row.append(nEl, t(nameA, "r"), inA, sep, inB, t(nameB, ""));
     container.append(row, msg);
   }
@@ -293,9 +297,9 @@
   }
 
   // Randul de scor potrivit formatului: un singur set (8 si 10 echipe) sau cel mai bun din 3 (4 si 6 echipe).
-  function matchRow(container, n, nameA, nameB, m, enabled = true) {
+  function matchRow(container, n, nameA, nameB, m, enabled = true, court = null) {
     if (T.formatOf(state).bestOf3) return setsRow(container, n, nameA, nameB, m, enabled);
-    scoreRow(container, n, nameA, nameB, m, (a, b) => { m.s1 = a; m.s2 = b; }, enabled);
+    scoreRow(container, n, nameA, nameB, m, (a, b) => { m.s1 = a; m.s2 = b; }, enabled, court);
   }
 
   function groupHead(g) {
@@ -326,7 +330,7 @@
       const col = document.createElement("div");
       col.innerHTML = groupHead(g);
       state.matches[g].forEach((m, i) => {
-        matchRow(col, `M${i + 1}`, state.teams[g][m.home].name, state.teams[g][m.away].name, m);
+        matchRow(col, `M${i + 1}`, state.teams[g][m.home].name, state.teams[g][m.away].name, m, true, T.courtOf(state, g, i));
       });
       box.append(col);
     }
@@ -375,7 +379,7 @@
     const box = $("knockout"); box.innerHTML = "";
     const br = T.bracket(state);
     const name = (m, side) => { const t = T.teamOf(state, m.slots[side]); return t ? t.name : m.placeholders[side]; };
-    const row = (col, label, m, score) => matchRow(col, label, name(m, 0), name(m, 1), score, m.ready);
+    const row = (col, label, m, score) => matchRow(col, label, name(m, 0), name(m, 1), score, m.ready, m.court);
     // Coloana stanga: locurile 1-4; coloana dreapta: locurile 5-8.
     [[0, 1, "final", "third", "Locurile 1–4"], [2, 3, "fifth", "seventh", "Locurile 5–8"]].filter(([, s2]) => br.semis[s2]).forEach(([s1, s2, f1, f2, title]) => {
       const col = document.createElement("div");
@@ -423,7 +427,7 @@
   function renderRemaining() {
     const list = T.remainingMatches(state);
     $("remaining").innerHTML = list.length
-      ? `<ul class="remaining">${list.map((m) => `<li><strong>${m.stage}${m.n ? " · M" + m.n : ""}</strong>: ${m.a ? escapeHtml(m.a.name) : "?"} vs ${m.b ? escapeHtml(m.b.name) : "?"}</li>`).join("")}</ul>`
+      ? `<ul class="remaining">${list.map((m) => `<li>${m.court ? courtTag(m.court) + " " : ""}<strong>${m.stage}${m.n ? " · M" + m.n : ""}</strong>: ${m.a ? escapeHtml(m.a.name) : "?"} vs ${m.b ? escapeHtml(m.b.name) : "?"}</li>`).join("")}</ul>`
       : `<p class="note">Toate meciurile au fost jucate. 🎉</p>`;
   }
 
@@ -443,7 +447,7 @@
     $("scoreNote").textContent = bestOf3
       ? "Cel mai bun din 3 seturi. Seturile 1 și 2: 6–0 … 6–4, 7–5 sau 7–6. La 1–1 la seturi se deschide maxi tie-break-ul, până la 10 puncte cu diferență de minimum 2; punctele lui nu intră în game-averaj. Fiecare set se salvează separat. Pentru a șterge un set, golește ambele câmpuri."
       : maxScore
-      ? `Scor într-un singur set: orice număr întreg între 0 și ${maxScore} pentru fiecare echipă (ex. 7 – 3, 12 – 10, 20 – 18). Pentru a șterge un rezultat, golește ambele câmpuri.`
+      ? `Scor într-un singur set: orice număr întreg între 0 și ${maxScore} pentru fiecare echipă (ex. 7 – 3, 12 – 10, 20 – 18). Pentru a șterge un rezultat, golește ambele câmpuri. Meciurile M1–M2, M3–M4 și M5–M6 ale fiecărei grupe se pot juca în paralel, câte unul pe teren.`
       : "Scor într-un singur set (ex. 6 – 4). Pentru a șterge un rezultat, golește ambele câmpuri.";
     renderTeams(); renderGroupMatches(); renderStandings(); renderKnockout(); renderFinalStandings(); renderRemaining();
   }

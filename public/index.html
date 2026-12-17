@@ -224,6 +224,15 @@
   /* ===== Formatul simplificat de 8 echipe: fara semifinale, deci pagina finala are doua coloane. ===== */
   .fmt8s #ko-semis { display: none; }
   .fmt8s #view-knockout { grid-template-columns: 1fr 1fr; }
+  /* Terenul fiecarui meci. */
+  .court { display: inline-block; white-space: nowrap; font-size: 0.85rem; font-weight: 800; letter-spacing: 0.06em; line-height: 1; color: #0a0f1c; background: var(--text);
+    padding: 0.35rem 0.55rem; border-radius: 0.4rem; }
+  /* Meciurile grupei: o coloana pentru fiecare teren, un rand pentru fiecare runda. */
+  .fmt8s .matches { grid-template-columns: 1fr 1fr; gap: 0.4rem 0.7rem; }
+  .match2.on-court { grid-template-columns: minmax(0, 1fr) auto; padding: 0.4rem 0.7rem; }
+  .match2.on-court .mn { grid-row: auto; grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.3rem; }
+  .fmt8s .stage-label { align-items: center; }
+  .fmt8s .stage-label .court { margin-right: 0.7rem; }
 
   .offline { position: fixed; top: 1rem; right: 1.8rem; font-size: 0.9rem; color: #fca5a5; background: rgba(248,113,113,0.15); border: 1px solid rgba(248,113,113,0.4);
     padding: 0.4rem 0.9rem; border-radius: 999px; display: none; }
@@ -286,8 +295,10 @@
         ${[a, b].map((t, side) => `<div class="side ${w === side ? "winner" : ""}"><span class="t">${escapeHtml(t.name)}</span><span class="sets">${setsHtml(m, side)}</span></div>`).join("")}
       </div>`;
       // Formatul de 10 echipe: 10 meciuri pe doua coloane, echipele una sub alta (numele raman intregi).
-      if (state.format === 10) return `<div class="match2">
-        <span class="mn">M${i + 1}</span>
+      // Formatul cu terenuri foloseste acelasi card, cu eticheta terenului deasupra echipelor.
+      const court = T.courtOf(state, g, i);
+      if (state.format === 10 || court) return `<div class="match2${court ? " on-court" : ""}">
+        <span class="mn">${courtTag(court)}M${i + 1}</span>
         <span class="t ${w === 0 ? "w" : ""}">${escapeHtml(a.name)}</span><b class="${w === 0 ? "w" : ""}">${w === null ? "–" : m.s1}</b>
         <span class="t ${w === 1 ? "w" : ""}">${escapeHtml(b.name)}</span><b class="${w === 1 ? "w" : ""}">${w === null ? "–" : m.s2}</b>
       </div>`;
@@ -322,7 +333,7 @@
       </div>`;
     }).join("");
     return `<div class="ko ${opts.cls || ""}">
-      <div class="stage-label"><span>${opts.label}</span><span class="st ${m.ready && !m.done ? "next" : ""}">${status}</span></div>
+      <div class="stage-label"><span>${courtTag(m.court)}${opts.label}</span><span class="st ${m.ready && !m.done ? "next" : ""}">${status}</span></div>
       <div class="tie-card">${rows}</div>
     </div>`;
   }
@@ -336,11 +347,11 @@
     const head = (title) => `<div class="panel-head"><h2>${title}</h2></div>`;
     // 8 echipe simplificat: fara semifinale, doar cele 4 meciuri de clasament, toate venite direct din grupe.
     if (!br.semis.length) {
-      const cards = `<div class="ko-col">` + br.finals.map((m) => matchCard(state, m, {
-        label: m.title, waiting: "se stabilește după grupe", cls: m.key === "final" ? "main-final" : "", champion: m.key === "final",
+      const cards = (label) => `<div class="ko-col">` + br.finals.map((m) => matchCard(state, m, {
+        label: m[label], waiting: "se stabilește după grupe", cls: m.key === "final" ? "main-final" : "", champion: m.key === "final",
       })).join("") + `</div>`;
-      document.getElementById("ko-preview").innerHTML = head("FAZA FINALĂ") + cards;
-      document.getElementById("ko-finals").innerHTML = head("MECIURI DE CLASAMENT") + cards;
+      document.getElementById("ko-preview").innerHTML = head("FAZA FINALĂ") + cards("places"); // coloana ingusta: eticheta scurta
+      document.getElementById("ko-finals").innerHTML = head("MECIURI DE CLASAMENT") + cards("title");
       return;
     }
     // Meciul dintre ultimele clasate (9-10 la 10 echipe, 5-6 la 6 echipe) vine direct din grupe, ca semifinalele: sta langa ele, evidentiat separat.

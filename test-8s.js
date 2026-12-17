@@ -69,6 +69,28 @@ c.manualOrder.A = [2, 0, 1, 3];
 assert.ok(T.groupFinal(c, "A"));
 assert.strictEqual(T.validateState(c), null);
 
+// Terenuri: grupa A pe 1-2, grupa B pe 3-4; fiecare runda umple terenurile grupei, fara echipe care joaca simultan.
+const k = T.defaultState("8s");
+const program = () => T.GROUPS.map((g) => k.matches[g].map((_, i) => T.courtOf(k, g, i)));
+assert.deepStrictEqual(program(), [[1, 2, 1, 2, 1, 2], [3, 4, 3, 4, 3, 4]]);
+for (const g of T.GROUPS) for (let i = 0; i < 6; i += 2) {
+  const pair = k.matches[g].slice(i, i + 2);
+  assert.strictEqual(new Set(pair.flatMap((m) => [m.home, m.away])).size, 4, `grupa ${g}, runda ${i / 2 + 1}`);
+}
+const finalCourts = (x) => T.bracket(x).finals.map((m) => [m.places, m.court]);
+const expected = [["Locurile 1–2", 1], ["Locurile 3–4", 2], ["Locurile 5–6", 3], ["Locurile 7–8", 4]];
+assert.deepStrictEqual(finalCourts(k), expected); // cunoscute inainte de terminarea grupelor
+assert.deepStrictEqual(finalCourts(s), expected); // si neschimbate dupa introducerea scorurilor
+for (const g of T.GROUPS) k.matches[g].forEach((m) => Object.assign(m, { s1: 15, s2: 14 }));
+assert.deepStrictEqual(program(), [[1, 2, 1, 2, 1, 2], [3, 4, 3, 4, 3, 4]]);
+assert.deepStrictEqual(T.remainingMatches(T.defaultState("8s")).map((m) => m.court), [1, 2, 1, 2, 1, 2, 3, 4, 3, 4, 3, 4, 1, 2, 3, 4]);
+// Celelalte formate nu au terenuri.
+for (const f of [4, 6, 8, 10]) {
+  const x = T.defaultState(f);
+  assert.ok(T.groupsOf(x).every((g) => x.matches[g].every((_, i) => T.courtOf(x, g, i) === null)));
+  assert.ok([...T.bracket(x).finals, ...T.remainingMatches(x)].every((m) => !("court" in m)));
+}
+
 // Trecerea intre formatul actual si cel simplificat pastreaza toate echipele.
 for (const [from, to] of [[8, "8s"], ["8s", 8], ["8s", 10], ["8s", 4], [4, "8s"], [6, "8s"], [10, "8s"]]) {
   const x = T.withFormat(T.defaultState(from), to);

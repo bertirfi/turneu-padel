@@ -57,6 +57,11 @@ async function saveState(state) {
   return body;
 }
 
+// Eticheta terenului, ex. "COURT 1"; goala la formatele fara terenuri.
+function courtTag(court) {
+  return court ? `<span class="court">COURT ${court}</span> ` : "";
+}
+
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 }
