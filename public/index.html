@@ -221,6 +221,10 @@
   .fmt6 .fs-row .name { font-size: 1.3rem; } .fmt6 .fs-row.p1 .name { font-size: 1.7rem; }
   .fmt6 .fs-row .players { font-size: 0.9rem; }
 
+  /* ===== Formatul simplificat de 8 echipe: fara semifinale, deci pagina finala are doua coloane. ===== */
+  .fmt8s #ko-semis { display: none; }
+  .fmt8s #view-knockout { grid-template-columns: 1fr 1fr; }
+
   .offline { position: fixed; top: 1rem; right: 1.8rem; font-size: 0.9rem; color: #fca5a5; background: rgba(248,113,113,0.15); border: 1px solid rgba(248,113,113,0.4);
     padding: 0.4rem 0.9rem; border-radius: 999px; display: none; }
   .offline.show { display: block; }
@@ -330,6 +334,15 @@
   function renderKnockout(state, br) {
     if (br.league) return; // campionat (4 echipe): fara eliminatorii
     const head = (title) => `<div class="panel-head"><h2>${title}</h2></div>`;
+    // 8 echipe simplificat: fara semifinale, doar cele 4 meciuri de clasament, toate venite direct din grupe.
+    if (!br.semis.length) {
+      const cards = `<div class="ko-col">` + br.finals.map((m) => matchCard(state, m, {
+        label: m.title, waiting: "se stabilește după grupe", cls: m.key === "final" ? "main-final" : "", champion: m.key === "final",
+      })).join("") + `</div>`;
+      document.getElementById("ko-preview").innerHTML = head("FAZA FINALĂ") + cards;
+      document.getElementById("ko-finals").innerHTML = head("MECIURI DE CLASAMENT") + cards;
+      return;
+    }
     // Meciul dintre ultimele clasate (9-10 la 10 echipe, 5-6 la 6 echipe) vine direct din grupe, ca semifinalele: sta langa ele, evidentiat separat.
     const playoff = br.finals.filter((m) => m.fromGroups).map((m) => matchCard(state, m, {
       label: `${m.kind} · ${m.places}`, waiting: "se stabilește după grupe", cls: "playoff",
@@ -348,12 +361,13 @@
 
   function renderFinalStandings(state, br) {
     let body;
+    const kind = br.league ? "" : br.semis.length ? " eliminatorii" : " de clasament";
     if (!br.finalStandings) {
       body = `<div class="fs-pending">
         <div class="icon">🏆</div>
-        <p>${br.league && br.doneCount === br.total ? "Egalitate la toate criteriile: ordinea finală se stabilește din administrare." : `Clasamentul final va fi disponibil după ce se încheie toate meciurile${br.league ? "" : " eliminatorii"}.`}</p>
+        <p>${br.league && br.doneCount === br.total ? "Egalitate la toate criteriile: ordinea finală se stabilește din administrare." : `Clasamentul final va fi disponibil după ce se încheie toate meciurile${kind}.`}</p>
         <div class="progress"><i style="width:${(br.doneCount / br.total) * 100}%"></i></div>
-        <small>${br.doneCount} / ${br.total} meciuri${br.league ? "" : " eliminatorii"} încheiate</small>
+        <small>${br.doneCount} / ${br.total} meciuri${kind} încheiate</small>
       </div>`;
     } else {
       body = `<div class="fs-body">` + br.finalStandings.map((r) => {
@@ -372,11 +386,11 @@
   function render(state) {
     document.getElementById("club").textContent = state.clubName;
     document.getElementById("title").textContent = state.title;
-    for (const f of [4, 6, 10]) document.querySelector(".screen").classList.toggle("fmt" + f, state.format === f);
+    for (const f of [4, 6, "8s", 10]) document.querySelector(".screen").classList.toggle("fmt" + f, state.format === f);
     const br = T.bracket(state);
     const groupsDone = T.groupsOf(state).every((g) => T.groupFinal(state, g));
     const anyPlayed = T.groupsOf(state).some((g) => state.matches[g].some(T.started));
-    const [phase, live] = br.finalStandings ? ["Turneu încheiat", false] : groupsDone ? ["Faza eliminatorie", true] : anyPlayed ? [br.league ? "Campionat" : "Faza grupelor", true] : ["Program", false];
+    const [phase, live] = br.finalStandings ? ["Turneu încheiat", false] : groupsDone ? [br.semis.length ? "Faza eliminatorie" : "Faza finală", true] : anyPlayed ? [br.league ? "Campionat" : "Faza grupelor", true] : ["Program", false];
     const el = document.getElementById("phase");
     el.textContent = phase;
     el.className = "phase" + (live ? " live" : "");

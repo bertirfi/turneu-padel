@@ -1,15 +1,19 @@
 # Turneu Padel – tablou live
 
-Aplicatie pentru un turneu de padel cu patru formate, alese din admin („Formatul turneului”):
+Aplicatie pentru un turneu de padel cu cinci formate, alese din admin („Formatul turneului”):
 
 | Format | Grupe | Meciuri in grupe | Eliminatorii | Total | Clasament final |
 |--------|-------|------------------|--------------|-------|-----------------|
 | 4 echipe | 1 x 4 (campionat) | 6 | – | 6 | locurile 1–4 (clasamentul grupei) |
 | 6 echipe | 2 x 3 | 6 | 5 (inclusiv meciul 5–6) | 11 | locurile 1–6 |
 | 8 echipe | 2 x 4 | 12 | 8 | 20 | locurile 1–8 |
+| 8 echipe simplificat | 2 x 4 | 12 | 4 meciuri de clasament | 16 | locurile 1–8 |
 | 10 echipe | 2 x 5 | 20 | 9 (inclusiv departajarea 9–10) | 29 | locurile 1–10 |
 
 **8 si 10 echipe:** un singur set; clasament dupa victorii, apoi game-averaj.
+
+**8 echipe simplificat:** aceleasi grupe si acelasi clasament ca la 8 echipe, dar scorul este orice numar intreg intre 0 si 20
+(fara egalitate). Nu exista semifinale: dupa grupe se joaca simultan 1A–1B (locurile 1–2), 2A–2B (3–4), 3A–3B (5–6), 4A–4B (7–8).
 
 **4 si 6 echipe:** cel mai bun din 3 seturi. Seturile 1–2 se termina 6–0 … 6–4, 7–5 sau 7–6; la 1–1 se joaca maxi tie-break
 la 10 puncte, cu diferenta de minimum 2. Scorul se introduce pe seturi, iar fiecare set apare imediat pe TV.
@@ -68,4 +72,4 @@ Afiseaza adresele din reteaua locala pentru TV si admin. Datele se salveaza in `
 - `public/tournament.js` – logica turneului (clasamente, tablou, validare), folosita si de server
 - `api/state.js` – API-ul (`GET`/`POST /api/state`), ruleaza ca functie Vercel
 - `lib/storage.js` – stocare: Upstash Redis pe Vercel, fisier JSON local
-- `test.js`, `test-10.js`, `test-sets.js` – verificarea logicii pentru formatele de 8, de 10, respectiv de 4 si 6 echipe (`npm test`)
+- `test.js`, `test-10.js`, `test-sets.js`, `test-8s.js` – verificarea logicii pentru formatele de 8, de 10, de 4 si 6, respectiv 8 simplificat (`npm test`)

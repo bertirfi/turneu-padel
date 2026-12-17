@@ -128,9 +128,9 @@
   </section>
 
   <section id="knockoutSection">
-    <h2>Faza eliminatorie</h2>
+    <h2 id="knockoutTitle">Faza eliminatorie</h2>
     <div class="two" id="knockout"></div>
-    <p class="note">Echipele se completează automat: semifinalele după clasamentele grupelor, meciurile de clasament după semifinale.</p>
+    <p class="note" id="knockoutNote"></p>
   </section>
 
   <section>
@@ -163,7 +163,7 @@
 
   const $ = (id) => document.getElementById(id);
   // Un set respins ramane pe ecran, cu mesajul lui, pana e corectat: si el conteaza ca editare in curs.
-  const editing = () => (document.activeElement && document.activeElement.tagName === "INPUT") || Boolean(document.querySelector(".sets-row input.bad"));
+  const editing = () => (document.activeElement && document.activeElement.tagName === "INPUT") || Boolean(document.querySelector(".sets-row input.bad, .match-row.bad[data-max]"));
 
   function toast(text, isErr) {
     const el = $("toast");
@@ -212,7 +212,9 @@
   function scoreRow(container, n, nameA, nameB, score, onSave, enabled = true) {
     const row = document.createElement("div");
     row.className = "match-row";
-    const inA = document.createElement("input"); inA.type = "number"; inA.min = 0; inA.max = 99;
+    const { maxScore } = T.formatOf(state); // doar la formatele cu scor limitat
+    if (maxScore) row.dataset.max = maxScore;
+    const inA = document.createElement("input"); inA.type = "number"; inA.min = 0; inA.max = maxScore || 99;
     const inB = inA.cloneNode();
     inA.value = score.s1 ?? ""; inB.value = score.s2 ?? "";
     inA.disabled = inB.disabled = !enabled;
@@ -221,6 +223,9 @@
       const a = inA.value === "" ? null : Number(inA.value);
       const b = inB.value === "" ? null : Number(inB.value);
       row.classList.remove("bad"); msg.textContent = "";
+      if (maxScore && [a, b].some((v) => v !== null && (!Number.isInteger(v) || v < 0 || v > maxScore))) {
+        row.classList.add("bad"); msg.textContent = `Scorul trebuie să fie un număr întreg între 0 și ${maxScore}.`; return;
+      }
       if ((a === null) !== (b === null)) return; // asteapta al doilea scor
       if (a !== null && a === b) { row.classList.add("bad"); msg.textContent = "Un set nu se poate termina la egalitate."; return; }
       onSave(a, b); commit();
@@ -332,7 +337,7 @@
     const { bestOf3, headToHead, semis } = T.formatOf(state);
     const tieText = (headToHead ? "Egalitate la victorii, la game-averaj și la meciul direct." : "Egalitate la victorii și la game-averaj.") +
       " Stabilește manual ordinea cu săgețile; " +
-      (semis ? "semifinalele se completează după ce toate locurile din grupă sunt clare." : "clasamentul final apare după ce toate locurile sunt clare.");
+      (semis ? "semifinalele se completează după ce toate locurile din grupă sunt clare." : T.finalsOf(state).length ? "meciurile de clasament se completează după ce toate locurile din grupă sunt clare." : "clasamentul final apare după ce toate locurile sunt clare.");
     for (const g of T.groupsOf(state)) {
       const rows = T.standings(state, g);
       const complete = T.groupComplete(state, g);
@@ -382,6 +387,16 @@
       }
       box.append(col);
     });
+    // 8 echipe simplificat: doar cele 4 meciuri de clasament, pe aceleasi doua coloane.
+    if (!br.semis.length) {
+      for (const [title, list] of [["Locurile 1–4", br.finals.slice(0, 2)], ["Locurile 5–8", br.finals.slice(2)]]) {
+        const col = document.createElement("div");
+        col.innerHTML = `<h3>${title}</h3>`;
+        for (const m of list) row(col, m.places.replace("Locurile ", ""), m, state[m.key]);
+        box.append(col);
+      }
+      return;
+    }
     // Meciul dintre ultimele clasate din grupe: locurile 9-10 (10 echipe) sau 5-6 (6 echipe).
     const playoff = br.finals.filter((m) => m.fromGroups);
     if (playoff.length) {
@@ -395,7 +410,7 @@
   function renderFinalStandings() {
     const br = T.bracket(state);
     if (!br.finalStandings) {
-      $("finalStandings").innerHTML = `<p class="note">${br.league && br.doneCount === br.total ? "Toate meciurile sunt încheiate, dar există o egalitate: stabilește ordinea la „Clasamente și ordine manuală”." : `Clasamentul final va fi disponibil după ce se încheie toate meciurile${br.league ? "" : " eliminatorii"} (${br.doneCount} / ${br.total} încheiate).`}</p>`;
+      $("finalStandings").innerHTML = `<p class="note">${br.league && br.doneCount === br.total ? "Toate meciurile sunt încheiate, dar există o egalitate: stabilește ordinea la „Clasamente și ordine manuală”." : `Clasamentul final va fi disponibil după ce se încheie toate meciurile${br.league ? "" : br.semis.length ? " eliminatorii" : " de clasament"} (${br.doneCount} / ${br.total} încheiate).`}</p>`;
       return;
     }
     $("finalStandings").innerHTML = `<table><thead><tr><th>Loc</th><th>Echipă</th><th>Jucători</th><th class="num">${br.league ? "Victorii–înfrângeri" : "Ultimul meci"}</th></tr></thead><tbody>${br.finalStandings.map((r) => {
@@ -417,20 +432,27 @@
     $("title").value = state.title;
     $("tvView").value = state.tvView;
     $("format").value = String(state.format);
-    const { bestOf3, semis } = T.formatOf(state);
-    $("tvViewRow").style.display = semis ? "flex" : "none"; // campionatul are o singura pagina TV
-    $("knockoutSection").style.display = semis ? "" : "none";
+    const { bestOf3, semis, maxScore } = T.formatOf(state);
+    const league = !T.finalsOf(state).length;
+    $("tvViewRow").style.display = league ? "none" : "flex"; // campionatul are o singura pagina TV
+    $("knockoutSection").style.display = league ? "none" : "";
+    $("knockoutTitle").textContent = semis ? "Faza eliminatorie" : "Faza finală";
+    $("knockoutNote").textContent = semis
+      ? "Echipele se completează automat: semifinalele după clasamentele grupelor, meciurile de clasament după semifinale."
+      : "Echipele se completează automat după clasamentele grupelor: locul 1 cu locul 1, locul 2 cu locul 2 și așa mai departe.";
     $("scoreNote").textContent = bestOf3
       ? "Cel mai bun din 3 seturi. Seturile 1 și 2: 6–0 … 6–4, 7–5 sau 7–6. La 1–1 la seturi se deschide maxi tie-break-ul, până la 10 puncte cu diferență de minimum 2; punctele lui nu intră în game-averaj. Fiecare set se salvează separat. Pentru a șterge un set, golește ambele câmpuri."
+      : maxScore
+      ? `Scor într-un singur set: orice număr întreg între 0 și ${maxScore} pentru fiecare echipă (ex. 7 – 3, 12 – 10, 20 – 18). Pentru a șterge un rezultat, golește ambele câmpuri.`
       : "Scor într-un singur set (ex. 6 – 4). Pentru a șterge un rezultat, golește ambele câmpuri.";
     renderTeams(); renderGroupMatches(); renderStandings(); renderKnockout(); renderFinalStandings(); renderRemaining();
   }
 
   $("tvView").addEventListener("change", (e) => { state.tvView = e.target.value; commit(); });
 
-  $("format").innerHTML = Object.entries(T.FORMATS).map(([k, f]) => `<option value="${k}">${f.label}</option>`).join("");
+  $("format").innerHTML = Object.values(T.FORMATS).sort((a, b) => a.teams - b.teams).map((f) => `<option value="${f.id}">${f.label}</option>`).join("");
   $("format").addEventListener("change", (e) => {
-    const format = Number(e.target.value);
+    const format = T.FORMATS[e.target.value].id;
     if (format === state.format) return;
     const out = T.teamsLostBy(state, format).map((t) => t.name);
     const lost = out.length ? ` Nu mai au loc și vor fi eliminate: ${out.join(", ")}.` : "";

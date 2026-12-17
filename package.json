@@ -5,7 +5,7 @@
   "description": "Tablou live pentru turneu de padel: 4, 6, 8 sau 10 echipe, grupe, faza eliminatorie, clasament final. Ecran TV + panou de administrare.",
   "scripts": {
     "start": "node server.js",
-    "test": "node test.js && node test-10.js && node test-sets.js"
+    "test": "node test.js && node test-10.js && node test-sets.js && node test-8s.js"
   },
   "engines": {
     "node": ">=20"
