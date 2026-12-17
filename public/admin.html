@@ -484,6 +484,7 @@
 
   function unlock() {
     document.body.classList.remove("locked");
+    $("lockBtn").hidden = !checkAdminPassword.required; // fara parola nu are ce bloca
     live = connectLive(onServerState, (online) => {
       const el = $("status");
       el.textContent = online ? "Conectat · sincronizare live" : "Fără conexiune la server";

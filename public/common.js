@@ -37,7 +37,10 @@ function forgetAdminPassword() {
 async function checkAdminPassword(pw) {
   if (pw !== undefined) { try { sessionStorage.setItem(ADMIN_KEY, pw); } catch {} }
   const res = await fetch("/api/auth", { headers: adminHeaders(), cache: "no-store" });
-  if (res.ok) return true;
+  if (res.ok) {
+    checkAdminPassword.required = (await res.json()).required; // false cand serverul nu are ADMIN_PASSWORD
+    return true;
+  }
   if (res.status === 401) { forgetAdminPassword(); return false; }
   throw new Error(`Eroare ${res.status}`);
 }
