@@ -36,20 +36,20 @@
   ];
 
   // id = valoarea salvata in state.format; maxScore = limita scorului intr-un singur set (implicit 99).
-  // courts = terenurile fiecarei grupe; lipsa lor inseamna ca formatul nu repartizeaza meciurile pe terenuri.
+  // courts = terenurile fiecarei grupe: A pe 1-2, B pe 3-4. Grupa de 3 joaca un singur meci o data, deci ramane pe un teren.
   // semis = cate semifinale din SEMIS se joaca; qualify = cate locuri se evidentiaza in clasamentul grupei.
   // bestOf3 = cel mai bun din 3 seturi (setul 3 = maxi tie-break); headToHead = al treilea criteriu, meciul direct.
   const FORMATS = {
-    4: { id: 4, teams: 4, groups: ["A"], perGroup: 4, pairings: PAIRINGS, semis: 0, qualify: 1, bestOf3: true, headToHead: true, label: "4 echipe – o singură grupă, campionat" },
-    6: { id: 6, teams: 6, groups: GROUPS, perGroup: 3, pairings: PAIRINGS_3, semis: 2, qualify: 2, bestOf3: true, headToHead: true, label: "6 echipe – 2 grupe de câte 3" },
-    8: { id: 8, teams: 8, groups: GROUPS, perGroup: 4, pairings: PAIRINGS, semis: 4, qualify: 2, label: "8 echipe – 2 grupe de câte 4" },
+    4: { id: 4, teams: 4, groups: ["A"], perGroup: 4, pairings: PAIRINGS, semis: 0, qualify: 1, bestOf3: true, headToHead: true, courts: { A: [1, 2] }, label: "4 echipe – o singură grupă, campionat" },
+    6: { id: 6, teams: 6, groups: GROUPS, perGroup: 3, pairings: PAIRINGS_3, semis: 2, qualify: 2, bestOf3: true, headToHead: true, courts: { A: [1], B: [3] }, label: "6 echipe – 2 grupe de câte 3" },
+    8: { id: 8, teams: 8, groups: GROUPS, perGroup: 4, pairings: PAIRINGS, semis: 4, qualify: 2, courts: { A: [1, 2], B: [3, 4] }, label: "8 echipe – 2 grupe de câte 4" },
     // Varianta simplificata: aceleasi grupe, fara semifinale; locurile egale din grupe joaca direct intre ele.
     "8s": { id: "8s", teams: 8, groups: GROUPS, perGroup: 4, pairings: PAIRINGS, semis: 0, qualify: 1, maxScore: 20, courts: { A: [1, 2], B: [3, 4] }, label: "8 echipe simplificat – 2 grupe de câte 4, apoi 4 meciuri de clasament" },
-    10: { id: 10, teams: 10, groups: GROUPS, perGroup: 5, pairings: PAIRINGS_5, semis: 4, qualify: 2, label: "10 echipe – 2 grupe de câte 5" },
+    10: { id: 10, teams: 10, groups: GROUPS, perGroup: 5, pairings: PAIRINGS_5, semis: 4, qualify: 2, courts: { A: [1, 2], B: [3, 4] }, label: "10 echipe – 2 grupe de câte 5" },
   };
 
   // Faza eliminatorie. Semifinalele 1-2 decid locurile 1-4, semifinalele 3-4 decid locurile 5-8.
-  // slots: [grupa, pozitia in clasamentul grupei (0 = locul 1)].
+  // slots: [grupa, pozitia in clasamentul grupei (0 = locul 1)]. Semifinala n se joaca pe terenul n.
   const SEMIS = [
     { title: "Semifinala 1", tier: "Locurile 1–4", slots: [["A", 0], ["B", 1]] },
     { title: "Semifinala 2", tier: "Locurile 1–4", slots: [["B", 0], ["A", 1]] },
@@ -59,13 +59,14 @@
   // Meciurile de clasament, in ordinea locurilor decise (1-2, 3-4, ...), pentru formatele din `formats`.
   // `from` = semifinalele din care vin echipele, `take` = castigatoarele sau invinsele.
   // `direct` = echipe luate direct din clasamentul grupelor; `kind` = eticheta scurta a acestor meciuri.
+  // `court` = terenul: locurile 1-2 pe 1, 3-4 pe 2, 5-6 pe 3, 7-8 pe 4. Meciul 9-10 nu are teren liber in paralel cu celelalte: se joaca separat, pe 4.
   const FINALS = [
-    { key: "final", title: "Finala", places: "Locurile 1–2", from: [0, 1], take: "winner", formats: [6, 8, 10] },
-    { key: "third", title: "Meciul pentru locul 3", places: "Locurile 3–4", from: [0, 1], take: "loser", formats: [6, 8, 10] },
-    { key: "fifth", title: "Meciul pentru locurile 5–6", places: "Locurile 5–6", direct: [["A", 2], ["B", 2]], kind: "Meci de consolare", formats: [6] },
-    { key: "fifth", title: "Finala locurilor 5–6", places: "Locurile 5–6", from: [2, 3], take: "winner", formats: [8, 10] },
-    { key: "seventh", title: "Finala locurilor 7–8", places: "Locurile 7–8", from: [2, 3], take: "loser", formats: [8, 10] },
-    { key: "ninth", title: "Meciul pentru locurile 9–10", places: "Locurile 9–10", direct: [["A", 4], ["B", 4]], kind: "Departajare", formats: [10] },
+    { key: "final", title: "Finala", places: "Locurile 1–2", from: [0, 1], take: "winner", court: 1, formats: [6, 8, 10] },
+    { key: "third", title: "Meciul pentru locul 3", places: "Locurile 3–4", from: [0, 1], take: "loser", court: 2, formats: [6, 8, 10] },
+    { key: "fifth", title: "Meciul pentru locurile 5–6", places: "Locurile 5–6", direct: [["A", 2], ["B", 2]], kind: "Consolare", court: 3, formats: [6] },
+    { key: "fifth", title: "Finala locurilor 5–6", places: "Locurile 5–6", from: [2, 3], take: "winner", court: 3, formats: [8, 10] },
+    { key: "seventh", title: "Finala locurilor 7–8", places: "Locurile 7–8", from: [2, 3], take: "loser", court: 4, formats: [8, 10] },
+    { key: "ninth", title: "Meciul pentru locurile 9–10", places: "Locurile 9–10", direct: [["A", 4], ["B", 4]], kind: "Departajare", court: 4, formats: [10] },
     { key: "final", title: "Meciul pentru locurile 1–2", places: "Locurile 1–2", direct: [["A", 0], ["B", 0]], court: 1, formats: ["8s"] },
     { key: "third", title: "Meciul pentru locurile 3–4", places: "Locurile 3–4", direct: [["A", 1], ["B", 1]], court: 2, formats: ["8s"] },
     { key: "fifth", title: "Meciul pentru locurile 5–6", places: "Locurile 5–6", direct: [["A", 2], ["B", 2]], court: 3, formats: ["8s"] },
@@ -89,11 +90,11 @@
     return groupsOf(state).length === 1 ? "Grupa unică" : `Grupa ${g}`;
   }
 
-  // Terenul unui meci din grupa, dupa pozitia lui in program (deci nu depinde de scoruri); null daca formatul nu are terenuri.
-  // Perechile din PAIRINGS vin in runde de cate doua meciuri fara echipe comune, deci M1-M2, M3-M4, M5-M6 se joaca in paralel.
+  // Terenul unui meci din grupa, dupa pozitia lui in program (deci nu depinde de scoruri).
+  // Perechile din PAIRINGS si PAIRINGS_5 vin in runde de cate doua meciuri fara echipe comune, deci M1-M2, M3-M4, ... se joaca in paralel.
   function courtOf(state, g, matchIndex) {
     const { courts } = formatOf(state);
-    return courts ? courts[g][matchIndex % courts[g].length] : null;
+    return courts[g][matchIndex % courts[g].length];
   }
 
   function defaultTeamName(format, g, i) {
@@ -411,6 +412,7 @@
         placeholders: def.slots.map(groupPlace),
         slots: def.slots.map(([g, p]) => qual[g][p]),
         score: state.semis[i],
+        court: i + 1,
       })
     );
     const finals = finalsOf(state).map((def) =>
@@ -426,7 +428,7 @@
           : def.from.map((i) => `${def.take === "winner" ? "Câștigătoarea" : "Învinsa"} SF${i + 1}`),
         slots: def.direct ? def.direct.map(([g, p]) => qual[g][p]) : def.from.map((i) => semis[i][def.take]),
         score: state[def.key],
-        ...(def.court && { court: def.court }),
+        court: def.court,
       })
     );
     const all = [...semis, ...finals];
@@ -456,13 +458,12 @@
     const out = [];
     for (const g of groupsOf(state)) {
       state.matches[g].forEach((m, i) => {
-        const court = courtOf(state, g, i);
-        if (!played(m)) out.push({ stage: groupTitle(state, g), n: i + 1, a: state.teams[g][m.home], b: state.teams[g][m.away], ...(court && { court }) });
+        if (!played(m)) out.push({ stage: groupTitle(state, g), n: i + 1, a: state.teams[g][m.home], b: state.teams[g][m.away], court: courtOf(state, g, i) });
       });
     }
     const br = bracket(state);
     for (const m of [...br.semis, ...br.finals]) {
-      if (!m.done) out.push({ stage: m.title, n: null, a: teamOf(state, m.slots[0]), b: teamOf(state, m.slots[1]), ...(m.court && { court: m.court }) });
+      if (!m.done) out.push({ stage: m.title, n: null, a: teamOf(state, m.slots[0]), b: teamOf(state, m.slots[1]), court: m.court });
     }
     return out;
   }

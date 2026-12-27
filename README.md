@@ -14,9 +14,20 @@ Aplicatie pentru un turneu de padel cu cinci formate, alese din admin („Format
 
 **8 echipe simplificat:** aceleasi grupe si acelasi clasament ca la 8 echipe, dar scorul este orice numar intreg intre 0 si 20
 (fara egalitate). Nu exista semifinale: dupa grupe se joaca simultan 1A–1B (locurile 1–2), 2A–2B (3–4), 3A–3B (5–6), 4A–4B (7–8).
-Fiecare meci are un teren, afisat ca „COURT 1–4” pe TV si in admin: grupa A pe 1–2, grupa B pe 3–4, locurile 1–2 pe 1, 3–4 pe 2,
-5–6 pe 3, 7–8 pe 4. Meciurile M1–M2, M3–M4 si M5–M6 ale fiecarei grupe se joaca in paralel. Terenul depinde doar de pozitia
-meciului in program (`courtOf` in `tournament.js`), deci nu se schimba cand se introduc scoruri.
+
+**Terenuri (toate formatele):** fiecare meci are un teren, afisat ca „COURT 1–4” pe TV si in admin.
+
+| Faza | Teren |
+|------|-------|
+| Grupe | grupa A pe 1–2, grupa B pe 3–4; meciurile aceleiasi runde (M1–M2, M3–M4, …) se joaca in paralel |
+| Grupe la 4 echipe | grupa unica pe 1–2 |
+| Grupe la 6 echipe | grupa de 3 joaca un singur meci o data: grupa A pe 1, grupa B pe 3 |
+| Semifinale | semifinala n pe terenul n (locurile 1–4 pe 1–2, locurile 5–8 pe 3–4) |
+| Meciuri finale | locurile 1–2 pe 1, 3–4 pe 2, 5–6 pe 3, 7–8 pe 4 |
+| Meciul 9–10 (10 echipe) | pe 4; nu are teren liber in paralel cu semifinalele sau cu finalele, deci se joaca separat |
+
+Terenul depinde doar de pozitia meciului in program (`courts` din `FORMATS`, `court` din `FINALS` si `courtOf` in `tournament.js`),
+deci nu se schimba cand se introduc scoruri.
 
 **4 si 6 echipe:** cel mai bun din 3 seturi. Seturile 1–2 se termina 6–0 … 6–4, 7–5 sau 7–6; la 1–1 se joaca maxi tie-break
 la 10 puncte, cu diferenta de minimum 2. Scorul se introduce pe seturi, iar fiecare set apare imediat pe TV.
